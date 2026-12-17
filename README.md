@@ -1,37 +1,36 @@
 # ArenaDraftCompanion
 
 面向 Windows 的炉石竞技场助手。支持普通及地下竞技场的选牌评分、套牌与余牌显示、起手建议、对局策略、历史复盘及 Excel 导入导出。标准排位、狂野排位和乱斗支持按模式显示对局信息。工具在桌面显示建议，出牌与游戏操作由玩家完成。
-<img width="1442" height="1070" alt="image" src="https://github.com/user-attachments/assets/28031ed7-2e6e-47c0-ab23-04c6718e189f" />
 
+<a href="https://github.com/user-attachments/assets/28031ed7-2e6e-47c0-ab23-04c6718e189f"><img src="docs/screenshots/arena-history.webp" width="880" height="653" alt="竞技场历史战绩与归档套牌（点击查看原图）" /></a>
 
 ## 运行 3.21.6
 
 一.完整本地包解压后双击 `Start.cmd`，也可以直接打开 `release/ArenaDraftCompanion-3.21.6.exe`。关闭主面板会将程序收回托盘。右键托盘图标可打开主面板、切换浮层或退出。游戏浮层适用于炉石窗口或无边框模式。简中画面识别使用 Windows 本地 OCR。
 
 二.选完职业、传说团队或普通候选牌后，助手会自动读取下一组，并在需要时显示等待和自动重试。识别右栏时会用费用数字辅助核对牌名。读到可信的完整套牌列表和计数后，会校正先前的临时识别结果并保留已确认的重复卡。
-<img width="3707" height="1799" alt="image" src="https://github.com/user-attachments/assets/569eecb4-1365-4072-9ea8-fee785b62915" />
 
+<a href="https://github.com/user-attachments/assets/569eecb4-1365-4072-9ea8-fee785b62915"><img src="docs/screenshots/mulligan.webp" width="1120" height="544" alt="起手换牌建议与当前余牌（点击查看原图）" /></a>
 
 三.地下竞技场重选时，助手会核对「1/5」至「5/5」的轮次与当前候选。捕获画面暂时不可用时会尝试备用来源，恢复后继续识别。牌名在 15 秒后仍缺失时，评分浮层按原牌位显示已确认的牌，并在牌名核对成功后补齐。
-<img width="3363" height="2070" alt="image" src="https://github.com/user-attachments/assets/7f32afe2-325a-4811-abe1-3feb67eb19e9" />
-<img width="3377" height="2087" alt="image" src="https://github.com/user-attachments/assets/44b07868-6884-4404-aa62-9ffe23063404" />
 
+<a href="https://github.com/user-attachments/assets/7f32afe2-325a-4811-abe1-3feb67eb19e9"><img src="docs/screenshots/redraft-pick.webp" width="1056" height="650" alt="地下竞技场重选时的三张候选牌与评分（点击查看原图）" /></a>
+
+<a href="https://github.com/user-attachments/assets/44b07868-6884-4404-aa62-9ffe23063404"><img src="docs/screenshots/redraft-remove.webp" width="1056" height="653" alt="地下竞技场重选后移除五张牌（点击查看原图）" /></a>
 
 四.右栏「曲线与标签」可在同一张图查看「高胜套牌费用曲线参考」和「当前套牌」。选牌后半段会更重视补齐可用于早期站场、解场的卡，并对超过参考数量的 7 费以上卡牌扣分。对局浮层的「下回合计划」列出预计费用、出牌顺序和可用条件，对手行动结算后会重新计算。 [更新记录](CHANGELOG.md) · [3.21.6 验证记录](logs/3.21.6-verification.md)
 
 五.排位中，右侧可查看当前套牌和已核对余牌。对手套牌类型依据公开可见的卡牌匹配标准或狂野参考样本，证据不足时会提示待确认。乱斗中，右侧显示己方手牌和本局见过的牌。收藏中打开一副套牌后，助手可以根据游戏日志核对完整牌表。
-![Uploading image.png…]()
-
-
 
 六.传统对战选中一副套牌后可在右侧查看完整牌表。可从收藏复制套牌代码，通过托盘菜单手动预览。拼装时，左侧策略会比较四个替换选项。
 
 七.排位开局后可在左侧查看对局策略，右侧牌表会以本局匹配时记录的套牌为准。
-<img width="3686" height="1649" alt="image" src="https://github.com/user-attachments/assets/baaf4f1b-7133-4ba3-8623-3204bc685c85" />
+
+<a href="https://github.com/user-attachments/assets/baaf4f1b-7133-4ba3-8623-3204bc685c85"><img src="docs/screenshots/battle-advice.webp" width="1120" height="501" alt="对局策略、卡牌选择与余牌面板（点击查看原图）" /></a>
 
 八.右侧套牌使用离线卡图库显示列表简略图和悬停卡面。移动程序时请保留 `release/data/card-art.sqlite3` 与 EXE 的目录关系。
-<img width="1021" height="1576" alt="image" src="https://github.com/user-attachments/assets/601e7bac-1bf1-4f63-bac8-9c55e7f81a5d" />
 
+<a href="https://github.com/user-attachments/assets/601e7bac-1bf1-4f63-bac8-9c55e7f81a5d"><img src="docs/screenshots/card-preview.webp" width="640" height="988" alt="悬停预览卡牌与剩余牌库（点击查看原图）" /></a>
 
 对局时，右下角显示对手牌库的疫病数与海拉状态。右侧「对局」页的「机制计数」可展开，≥ 表示日志确认的下限。
 
