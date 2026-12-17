@@ -1,12 +1,16 @@
 # ArenaDraftCompanion
 
 面向 Windows 的炉石竞技场助手。支持普通及地下竞技场的选牌评分、套牌与余牌显示、起手建议、对局策略、历史复盘及 Excel 导入导出。标准排位、狂野排位和乱斗支持按模式显示对局信息。工具在桌面显示建议，出牌与游戏操作由玩家完成。
+<img width="1442" height="1070" alt="image" src="https://github.com/user-attachments/assets/28031ed7-2e6e-47c0-ab23-04c6718e189f" />
+
 
 ## 运行 3.21.6
 
 完整本地包解压后双击 `Start.cmd`，也可以直接打开 `release/ArenaDraftCompanion-3.21.6.exe`。关闭主面板会将程序收回托盘。右键托盘图标可打开主面板、切换浮层或退出。游戏浮层适用于炉石窗口或无边框模式。简中画面识别使用 Windows 本地 OCR。
 
 选完职业、传说团队或普通候选牌后，助手会自动读取下一组，并在需要时显示等待和自动重试。识别右栏时会用费用数字辅助核对牌名。读到可信的完整套牌列表和计数后，会校正先前的临时识别结果并保留已确认的重复卡。
+<img width="3707" height="1799" alt="image" src="https://github.com/user-attachments/assets/569eecb4-1365-4072-9ea8-fee785b62915" />
+
 
 地下竞技场重选时，助手会核对「1/5」至「5/5」的轮次与当前候选。捕获画面暂时不可用时会尝试备用来源，恢复后继续识别。牌名在 15 秒后仍缺失时，评分浮层按原牌位显示已确认的牌，并在牌名核对成功后补齐。
 
@@ -18,7 +22,11 @@
 
 排位开局后可在左侧查看对局策略，右侧牌表会以本局匹配时记录的套牌为准。
 
+<img width="3686" height="1649" alt="image" src="https://github.com/user-attachments/assets/baaf4f1b-7133-4ba3-8623-3204bc685c85" />
+
 右侧套牌使用离线卡图库显示列表简略图和悬停卡面。移动程序时请保留 `release/data/card-art.sqlite3` 与 EXE 的目录关系。
+<img width="1021" height="1576" alt="image" src="https://github.com/user-attachments/assets/601e7bac-1bf1-4f63-bac8-9c55e7f81a5d" />
+
 
 对局时，右下角显示对手牌库的疫病数与海拉状态。右侧「对局」页的「机制计数」可展开，≥ 表示日志确认的下限。
 
