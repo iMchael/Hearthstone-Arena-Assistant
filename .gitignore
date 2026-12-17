@@ -1,0 +1,31 @@
+# Local Python tooling and build products
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.exe
+*.zip
+*.xlsx
+*.xls
+.env
+.env.*
+
+# Local reference data and art without a verified redistribution grant
+/app/data/catalog.sqlite3
+/app/data/snapshot.json.gz
+/app/data/card-strips.sqlite3
+/app/data/opening-stats.json
+/app/data/battle-card-labels.json.gz
+/app/data/ranked-meta.json
+/assets/arena-app.ico
+*.sqlite*
+
+# Private game and application state
+*.log
+*.log.*
+/logs/private/
+/diagnostics/
+local-positions.json
+*-frozen-*.json
+

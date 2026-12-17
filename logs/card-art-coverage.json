@@ -1,0 +1,438 @@
+{
+  "catalog": {
+    "build": 258741,
+    "source": "https://api.hearthstonejson.com/v1/latest/zhCN/cards.collectible.json",
+    "art_source": "https://hearthstonejson.com/docs/images.html"
+  },
+  "verified": {
+    "bytes": 313274368,
+    "decoded_images": {
+      "strips": 8465,
+      "portraits": 1669,
+      "renders_zhcn": 8436
+    },
+    "current_catalog": {
+      "cards": 8342,
+      "row_images": 8342,
+      "hover_images": 8342,
+      "full_zhcn_hover_images": 8332,
+      "image_gaps": [],
+      "hover_with_art_and_details": [
+        "HERO_03aj_Edwin",
+        "HERO_04an_Liadrin",
+        "HERO_05ag_Sylvanas",
+        "HERO_06ar",
+        "HERO_07am_Godfrey",
+        "HERO_08as_Jaina",
+        "HERO_08bb",
+        "HERO_10aj_Aranna",
+        "HERO_10ao",
+        "HERO_11x"
+      ]
+    },
+    "additional_cards": {
+      "cards": 104,
+      "row_images": 104,
+      "hover_images": 104,
+      "full_zhcn_hover_images": 104,
+      "image_gaps": [],
+      "hover_with_art_and_details": []
+    },
+    "by_type": {
+      "HERO": {
+        "cards": 845,
+        "row_images": 845,
+        "hover_images": 845,
+        "full_zhcn_hover_images": 835,
+        "image_gaps": [],
+        "hover_with_art_and_details": [
+          "HERO_03aj_Edwin",
+          "HERO_04an_Liadrin",
+          "HERO_05ag_Sylvanas",
+          "HERO_06ar",
+          "HERO_07am_Godfrey",
+          "HERO_08as_Jaina",
+          "HERO_08bb",
+          "HERO_10aj_Aranna",
+          "HERO_10ao",
+          "HERO_11x"
+        ]
+      },
+      "LOCATION": {
+        "cards": 65,
+        "row_images": 65,
+        "hover_images": 65,
+        "full_zhcn_hover_images": 65,
+        "image_gaps": [],
+        "hover_with_art_and_details": []
+      },
+      "MINION": {
+        "cards": 4832,
+        "row_images": 4832,
+        "hover_images": 4832,
+        "full_zhcn_hover_images": 4832,
+        "image_gaps": [],
+        "hover_with_art_and_details": []
+      },
+      "SPELL": {
+        "cards": 2349,
+        "row_images": 2349,
+        "hover_images": 2349,
+        "full_zhcn_hover_images": 2349,
+        "image_gaps": [],
+        "hover_with_art_and_details": []
+      },
+      "WEAPON": {
+        "cards": 251,
+        "row_images": 251,
+        "hover_images": 251,
+        "full_zhcn_hover_images": 251,
+        "image_gaps": [],
+        "hover_with_art_and_details": []
+      }
+    },
+    "by_class": {
+      "DEATHKNIGHT": 341,
+      "DEMONHUNTER": 440,
+      "DRUID": 633,
+      "HUNTER": 624,
+      "MAGE": 641,
+      "NEUTRAL": 2070,
+      "PALADIN": 632,
+      "PRIEST": 634,
+      "ROGUE": 630,
+      "SHAMAN": 626,
+      "WARLOCK": 639,
+      "WARRIOR": 633
+    }
+  },
+  "download": {
+    "cards": 8446,
+    "available": {
+      "renders_zhcn": 8436,
+      "strips": 8446,
+      "strip_fallback": 109,
+      "renders_zhcn_equivalent_reprint": 2,
+      "strips_equivalent_reprint": 18
+    },
+    "by_type": {
+      "MINION": {
+        "cards": 4887,
+        "renders_zhcn": 4887,
+        "strips": 4887,
+        "strip_fallback": 48,
+        "renders_zhcn_equivalent_reprint": 1,
+        "strips_equivalent_reprint": 10
+      },
+      "SPELL": {
+        "cards": 2393,
+        "renders_zhcn": 2393,
+        "strips": 2393,
+        "strips_equivalent_reprint": 8,
+        "strip_fallback": 26,
+        "renders_zhcn_equivalent_reprint": 1
+      },
+      "WEAPON": {
+        "cards": 254,
+        "renders_zhcn": 254,
+        "strips": 254,
+        "strip_fallback": 1
+      },
+      "HERO": {
+        "cards": 846,
+        "renders_zhcn": 836,
+        "strips": 846,
+        "strip_fallback": 34
+      },
+      "LOCATION": {
+        "cards": 66,
+        "renders_zhcn": 66,
+        "strips": 66
+      }
+    },
+    "equivalent_reprints": [
+      {
+        "id": "CORE_DMF_060",
+        "source_id": "DMF_060",
+        "variant": "renders_zhcn"
+      },
+      {
+        "id": "CORE_DMF_060",
+        "source_id": "DMF_060",
+        "variant": "strips"
+      },
+      {
+        "id": "CORE_EX1_130",
+        "source_id": "EX1_130",
+        "variant": "strips"
+      },
+      {
+        "id": "CORE_EX1_144",
+        "source_id": "EX1_144",
+        "variant": "strips"
+      },
+      {
+        "id": "CORE_EX1_158",
+        "source_id": "EX1_158",
+        "variant": "strips"
+      },
+      {
+        "id": "CORE_EX1_164",
+        "source_id": "EX1_164",
+        "variant": "strips"
+      },
+      {
+        "id": "CORE_EX1_165",
+        "source_id": "EX1_165",
+        "variant": "strips"
+      },
+      {
+        "id": "CORE_EX1_178",
+        "source_id": "EX1_178",
+        "variant": "strips"
+      },
+      {
+        "id": "CORE_EX1_186",
+        "source_id": "EX1_186",
+        "variant": "strips"
+      },
+      {
+        "id": "CORE_EX1_187",
+        "source_id": "EX1_187",
+        "variant": "strips"
+      },
+      {
+        "id": "CORE_EX1_188",
+        "source_id": "EX1_188",
+        "variant": "strips"
+      },
+      {
+        "id": "CORE_EX1_190",
+        "source_id": "EX1_190",
+        "variant": "strips"
+      },
+      {
+        "id": "CORE_EX1_195",
+        "source_id": "EX1_195",
+        "variant": "strips"
+      },
+      {
+        "id": "CORE_EX1_248",
+        "source_id": "EX1_248",
+        "variant": "strips"
+      },
+      {
+        "id": "CORE_EX1_258",
+        "source_id": "EX1_258",
+        "variant": "strips"
+      },
+      {
+        "id": "CORE_EX1_279",
+        "source_id": "EX1_279",
+        "variant": "strips"
+      },
+      {
+        "id": "CORE_EX1_294",
+        "source_id": "EX1_294",
+        "variant": "strips"
+      },
+      {
+        "id": "CORE_EX1_304",
+        "source_id": "EX1_304",
+        "variant": "strips"
+      },
+      {
+        "id": "CORE_EX1_316",
+        "source_id": "EX1_316",
+        "variant": "renders_zhcn"
+      },
+      {
+        "id": "CORE_EX1_316",
+        "source_id": "EX1_316",
+        "variant": "strips"
+      }
+    ],
+    "gaps": [
+      {
+        "id": "HERO_03aj_Edwin",
+        "type": "HERO",
+        "missing": {
+          "renders_zhcn": "http_404"
+        }
+      },
+      {
+        "id": "HERO_04an_Liadrin",
+        "type": "HERO",
+        "missing": {
+          "renders_zhcn": "http_404"
+        }
+      },
+      {
+        "id": "HERO_05ag_Sylvanas",
+        "type": "HERO",
+        "missing": {
+          "renders_zhcn": "http_404"
+        }
+      },
+      {
+        "id": "HERO_06ar",
+        "type": "HERO",
+        "missing": {
+          "renders_zhcn": "http_404"
+        }
+      },
+      {
+        "id": "HERO_07am_Godfrey",
+        "type": "HERO",
+        "missing": {
+          "renders_zhcn": "http_404"
+        }
+      },
+      {
+        "id": "HERO_08as_Jaina",
+        "type": "HERO",
+        "missing": {
+          "renders_zhcn": "http_404"
+        }
+      },
+      {
+        "id": "HERO_08bb",
+        "type": "HERO",
+        "missing": {
+          "renders_zhcn": "http_404"
+        }
+      },
+      {
+        "id": "HERO_10aj_Aranna",
+        "type": "HERO",
+        "missing": {
+          "renders_zhcn": "http_404"
+        }
+      },
+      {
+        "id": "HERO_10ao",
+        "type": "HERO",
+        "missing": {
+          "renders_zhcn": "http_404"
+        }
+      },
+      {
+        "id": "HERO_11x",
+        "type": "HERO",
+        "missing": {
+          "renders_zhcn": "http_404"
+        }
+      }
+    ]
+  },
+  "additional_card_ids": {
+    "historical reprints and hero": [
+      "CORE_CS2_073",
+      "CORE_ICC_901",
+      "CORE_MAW_028",
+      "CORE_REV_925",
+      "HERO_11ak"
+    ],
+    "observed gameplay cards": [
+      "BE_013t1",
+      "BE_013t3",
+      "BE_013t4",
+      "BE_013t5",
+      "BE_013t6",
+      "BE_085t",
+      "BE_152t",
+      "BE_327t",
+      "BE_327t1",
+      "BE_327t2",
+      "BE_327t3",
+      "BE_349t",
+      "BE_781t2",
+      "CAP_400t2t",
+      "CATA_139t",
+      "CATA_139t2",
+      "CATA_139t3",
+      "CATA_139t4",
+      "CATA_155t",
+      "CATA_155t1",
+      "CATA_780t",
+      "CATA_COIN5",
+      "CS2_050",
+      "CS2_051",
+      "CS2_052",
+      "CS2_082",
+      "CS2_101t",
+      "CS2_101t2",
+      "CS2_101t3",
+      "CS2_101t4",
+      "CS2_101t5",
+      "DEEP_002t",
+      "DEEP_002t2",
+      "DEEP_999t1",
+      "EDR_100t13",
+      "EDR_100t3",
+      "EDR_100t9",
+      "EDR_102t",
+      "EDR_810t",
+      "ETC_COIN1",
+      "ETC_COIN2",
+      "EX1_110t",
+      "EX1_383t",
+      "EX1_506a",
+      "FP1_007t",
+      "GAME_005",
+      "HERO_11bpt",
+      "JAIL_454t",
+      "MUDAN_COIN1",
+      "NEW1_009",
+      "RLK_061t",
+      "SW_108t",
+      "SW_COIN2",
+      "TIME_000ta",
+      "TIME_000tb",
+      "TIME_209t2",
+      "TIME_436t1",
+      "TIME_850t",
+      "TIME_COIN4",
+      "TOY_COIN1",
+      "TOY_COIN2",
+      "TSC_052t",
+      "TSC_937t",
+      "TSC_937t2",
+      "TSC_937t3",
+      "TTN_039t",
+      "TTN_042t",
+      "TTN_076t",
+      "TTN_450t",
+      "TTN_450t2",
+      "TTN_450t3",
+      "TTN_457t",
+      "TTN_753t",
+      "TTN_950t2",
+      "TTN_COIN2",
+      "VAC_305t",
+      "VAC_323t",
+      "VAC_323t2",
+      "VAC_421t",
+      "VAC_514t",
+      "VAC_520t",
+      "VAC_520t2",
+      "VAC_917t",
+      "WW_001t",
+      "WW_001t12",
+      "WW_001t13",
+      "WW_001t18",
+      "WW_001t2",
+      "WW_001t3",
+      "WW_001t4",
+      "WW_001t7",
+      "WW_001t9",
+      "WW_044t",
+      "WW_090t",
+      "WW_331t",
+      "WW_368t",
+      "WW_372t",
+      "YOG_502t",
+      "hexfrog"
+    ]
+  }
+}

@@ -1,0 +1,3367 @@
+{
+  "AT_041": {
+    "name": "荒野骑士",
+    "metric": "minions_summoned",
+    "label": "召唤野兽",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "race": "BEAST"
+    }
+  },
+  "AT_120": {
+    "name": "冰霜巨人",
+    "metric": "hero_power",
+    "label": "使用英雄技能",
+    "target": null,
+    "effect": "每次减1费",
+    "scope": "game"
+  },
+  "AV_134": {
+    "name": "霜狼将领",
+    "metric": "cards_played",
+    "label": "本回合出牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "AV_145": {
+    "name": "加尔范上尉",
+    "metric": "armor",
+    "label": "累计获得护甲",
+    "target": 15,
+    "effect": "获得+3/+3和冲锋",
+    "scope": "game"
+  },
+  "AV_200": {
+    "name": "魔导师晨拥",
+    "metric": "spell_schools",
+    "label": "不同法术派系",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "AV_204": {
+    "name": "裂魔者库尔特鲁斯",
+    "metric": "hero_attacks",
+    "label": "英雄攻击",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "AV_207": {
+    "name": "虔诚祭司泽瑞拉",
+    "metric": "friendly_deaths",
+    "label": "友方亡语随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "mechanic": "DEATHRATTLE"
+    }
+  },
+  "AV_257": {
+    "name": "熊男爵格雷希尔",
+    "metric": "spells_played",
+    "label": "冰霜法术",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "school": "FROST"
+    }
+  },
+  "AV_265": {
+    "name": "乌祖尔巨人",
+    "metric": "friendly_deaths",
+    "label": "友方随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "AV_291": {
+    "name": "霜刃豹头领",
+    "metric": "minions_summoned",
+    "label": "召唤野兽",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "race": "BEAST"
+    }
+  },
+  "AV_298": {
+    "name": "蛮爪豺狼人",
+    "metric": "native",
+    "label": "当前费用",
+    "target": null,
+    "effect": "",
+    "scope": "entity",
+    "tag": "COST"
+  },
+  "BAR_547": {
+    "name": "火眼莫德雷斯",
+    "metric": "hero_power_damage",
+    "label": "英雄技能伤害",
+    "target": 10,
+    "effect": "对所有敌人造成10点伤害",
+    "scope": "game"
+  },
+  "BE_012": {
+    "name": "黑暗执事",
+    "metric": "spells_played",
+    "label": "持有时暗影法术",
+    "target": 1,
+    "effect": "选择克苏恩技能",
+    "scope": "hand",
+    "filter": {
+      "school": "SHADOW"
+    }
+  },
+  "BE_013": {
+    "name": "克苏恩，帝国之眼",
+    "metric": "cthun_abilities",
+    "label": "不同技能",
+    "target": 4,
+    "effect": "技能效果变为四倍",
+    "scope": "game",
+    "abilities": {
+      "BE_013t1": "愤怒",
+      "BE_013t2": "领域",
+      "BE_013t3": "凝视",
+      "BE_013t4": "仆从",
+      "BE_013t6": "凝视"
+    }
+  },
+  "BE_017": {
+    "name": "恩佐斯，梦境之末",
+    "metric": "minions_summoned",
+    "label": "召唤亡语随从",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "mechanic": "DEATHRATTLE"
+    }
+  },
+  "BE_171": {
+    "name": "威能恐魔",
+    "metric": "spell_schools",
+    "label": "持有时不同派系",
+    "target": 2,
+    "effect": "",
+    "scope": "hand"
+  },
+  "BE_254": {
+    "name": "冰寒巨人守护者",
+    "metric": "native",
+    "label": "冻结后法术耗费",
+    "target": 15,
+    "effect": "解除冻结",
+    "scope": "entity"
+  },
+  "BE_303": {
+    "name": "灼拳智者",
+    "metric": "spell_schools",
+    "label": "持有时不同派系",
+    "target": 2,
+    "effect": "",
+    "scope": "hand"
+  },
+  "BE_565": {
+    "name": "巢穴女王沙卡尔",
+    "metric": "friendly_deaths",
+    "label": "本回合友方随从死亡",
+    "target": 5,
+    "effect": "突袭随从拥有冲锋",
+    "scope": "turn"
+  },
+  "BE_721": {
+    "name": "亚基巨怪",
+    "metric": "cards_played",
+    "label": "本回合连击牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn",
+    "filter": {
+      "mechanic": "COMBO"
+    }
+  },
+  "BE_784": {
+    "name": "亚煞极，泰坦杀神",
+    "metric": "minion_mana",
+    "label": "随从耗费",
+    "target": 30,
+    "effect": "获得免疫1回合",
+    "scope": "game"
+  },
+  "BOT_283": {
+    "name": "蹦蹦兔",
+    "metric": "cards_played",
+    "label": "使用同名牌",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "name": "蹦蹦兔"
+    }
+  },
+  "BOT_523": {
+    "name": "植被破碎机",
+    "metric": "friendly_deaths",
+    "label": "树人死亡",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "name": "树人"
+    }
+  },
+  "BRM_001": {
+    "name": "严正警戒",
+    "metric": "deaths",
+    "label": "本回合随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "BRM_003": {
+    "name": "龙息术",
+    "metric": "deaths",
+    "label": "本回合随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "BRM_009": {
+    "name": "火山邪木",
+    "metric": "deaths",
+    "label": "本回合随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "BRM_025": {
+    "name": "火山幼龙",
+    "metric": "deaths",
+    "label": "本回合随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "BT_255": {
+    "name": "凯尔萨斯·逐日者",
+    "metric": "spells_played",
+    "label": "本回合施法",
+    "target": 3,
+    "effect": "每第三个法术为1费",
+    "scope": "turn",
+    "repeat": true,
+    "requires_board": true
+  },
+  "BT_427": {
+    "name": "灵魂盛宴",
+    "metric": "friendly_deaths",
+    "label": "本回合友方死亡",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "BT_481": {
+    "name": "奈瑟兰达姆斯",
+    "metric": "friendly_deaths",
+    "label": "持有时友方随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "hand"
+  },
+  "CATA_131": {
+    "name": "费伍德树人",
+    "metric": "mana_spent",
+    "label": "持有时消耗法力",
+    "target": 4,
+    "effect": "该法力水晶变为永久获得",
+    "scope": "hand"
+  },
+  "CATA_132": {
+    "name": "护巢龙",
+    "metric": "mana_spent",
+    "label": "持有时消耗法力",
+    "target": 8,
+    "effect": "召唤这两条雏龙",
+    "scope": "hand"
+  },
+  "CATA_140": {
+    "name": "梦境之龙麦琳瑟拉",
+    "metric": "mana_spent",
+    "label": "持有时消耗法力",
+    "target": 25,
+    "effect": "这些龙牌的法力值消耗为（1）点",
+    "scope": "hand"
+  },
+  "CATA_190h": {
+    "name": "灭世者死亡之翼",
+    "metric": "native",
+    "label": "兆示",
+    "target": 2,
+    "effect": "升级",
+    "scope": "entity"
+  },
+  "CATA_493": {
+    "name": "地狱公爵",
+    "metric": "native",
+    "label": "累计弃牌",
+    "target": null,
+    "effect": "",
+    "scope": "entity"
+  },
+  "CATA_498": {
+    "name": "拉法姆的奋战",
+    "metric": "native",
+    "label": "回合升级",
+    "target": null,
+    "effect": "",
+    "scope": "entity"
+  },
+  "CATA_529": {
+    "name": "贪婪的邪能钓鱼者",
+    "metric": "spells_played",
+    "label": "邪能法术",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "school": "FEL"
+    }
+  },
+  "CATA_557": {
+    "name": "希尔瓦娜斯的胜利",
+    "metric": "cards_played",
+    "label": "使用同名牌",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "name": "希尔瓦娜斯的胜利"
+    }
+  },
+  "CATA_560": {
+    "name": "直面托维尔",
+    "metric": "minions_played",
+    "label": "使用1费随从",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "cost": 1
+    }
+  },
+  "CATA_568": {
+    "name": "穆拉丁的奋战",
+    "metric": "native",
+    "label": "当前费用",
+    "target": null,
+    "effect": "",
+    "scope": "entity",
+    "tag": "COST"
+  },
+  "CFM_064": {
+    "name": "黑金大亨",
+    "metric": "minions_summoned",
+    "label": "持有时召唤战吼随从",
+    "target": null,
+    "effect": "",
+    "scope": "hand",
+    "filter": {
+      "mechanic": "BATTLECRY"
+    }
+  },
+  "CFM_760": {
+    "name": "暗金教水晶侍女",
+    "metric": "cards_played",
+    "label": "使用奥秘牌",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "mechanic": "SECRET"
+    }
+  },
+  "CORE_BT_427": {
+    "name": "灵魂盛宴",
+    "metric": "friendly_deaths",
+    "label": "本回合友方死亡",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "CORE_DMF_060": {
+    "name": "幽影猫头鹰",
+    "metric": "spells_played",
+    "label": "施放法术",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "CORE_FB_Champs_LOOT_080": {
+    "name": "小型法术翡翠",
+    "metric": "cards_played",
+    "label": "持有时使用奥秘",
+    "target": 1,
+    "effect": "升级",
+    "scope": "hand",
+    "filter": {
+      "mechanic": "SECRET"
+    }
+  },
+  "CORE_ICC_090": {
+    "name": "雪怒巨人",
+    "metric": "overload",
+    "label": "累计过载水晶",
+    "target": null,
+    "effect": "每个减1费",
+    "scope": "game"
+  },
+  "CORE_ICC_831": {
+    "name": "鲜血掠夺者古尔丹",
+    "metric": "friendly_deaths",
+    "label": "友方恶魔死亡",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "race": "DEMON"
+    }
+  },
+  "CORE_ICC_835": {
+    "name": "哈多诺克斯",
+    "metric": "friendly_deaths",
+    "label": "友方嘲讽随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "mechanic": "TAUNT"
+    }
+  },
+  "CORE_ICC_841": {
+    "name": "鲜血女王兰娜瑟尔",
+    "metric": "native",
+    "label": "累计弃牌",
+    "target": null,
+    "effect": "",
+    "scope": "entity"
+  },
+  "CORE_ICC_904": {
+    "name": "邪骨骷髅",
+    "metric": "deaths",
+    "label": "本回合随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "CORE_ICC_910": {
+    "name": "鬼灵匪贼",
+    "metric": "cards_played",
+    "label": "本回合出牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "CORE_LOOT_051": {
+    "name": "小型法术玉石",
+    "metric": "armor",
+    "label": "持有时获得护甲",
+    "target": 3,
+    "effect": "升级",
+    "scope": "hand"
+  },
+  "CORE_LOOT_507": {
+    "name": "小型法术钻石",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 4,
+    "effect": "升级",
+    "scope": "hand"
+  },
+  "CORE_MAW_003": {
+    "name": "图腾物证",
+    "metric": "infuse",
+    "label": "注能图腾",
+    "target": 3,
+    "effect": "改为召唤全部4个",
+    "scope": "hand",
+    "filter": {
+      "race": "TOTEM"
+    }
+  },
+  "CORE_MAW_009": {
+    "name": "影犬",
+    "metric": "infuse",
+    "label": "注能野兽",
+    "target": 3,
+    "effect": "获得突袭",
+    "scope": "hand",
+    "filter": {
+      "race": "BEAST"
+    }
+  },
+  "CORE_MAW_012": {
+    "name": "邪能之乱",
+    "metric": "infuse",
+    "label": "注能恶魔",
+    "target": 3,
+    "effect": "改为召唤三个",
+    "scope": "hand",
+    "filter": {
+      "race": "DEMON"
+    }
+  },
+  "CORE_MAW_020": {
+    "name": "潦草的书记员",
+    "metric": "cards_played",
+    "label": "本回合出牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "CORE_MAW_033": {
+    "name": "被告希尔瓦娜斯",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 7,
+    "effect": "改为夺取其控制权",
+    "scope": "hand"
+  },
+  "CORE_OG_028": {
+    "name": "深渊魔物",
+    "metric": "minions_summoned",
+    "label": "召唤图腾",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "race": "TOTEM"
+    }
+  },
+  "CORE_REV_013": {
+    "name": "石裔指控者",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 5,
+    "effect": "获得“战吼：造成5点伤害。”",
+    "scope": "hand"
+  },
+  "CORE_REV_017": {
+    "name": "贪食的吞噬者",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 5,
+    "effect": "还会吞食相邻随从",
+    "scope": "hand"
+  },
+  "CORE_REV_019": {
+    "name": "饥饿的愚人",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 4,
+    "effect": "改为抽三张牌",
+    "scope": "hand"
+  },
+  "CORE_REV_021": {
+    "name": "逐罪者凯尔萨斯",
+    "metric": "minions_played",
+    "label": "本回合随从牌",
+    "target": 3,
+    "effect": "每第三张随从牌为0费",
+    "scope": "turn",
+    "repeat": true,
+    "requires_board": true
+  },
+  "CORE_REV_244": {
+    "name": "调皮的小鬼",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 3,
+    "effect": "改为召唤两个复制",
+    "scope": "hand"
+  },
+  "CORE_REV_252": {
+    "name": "净场",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 3,
+    "effect": "改为小于或等于6",
+    "scope": "hand"
+  },
+  "CORE_REV_336": {
+    "name": "罪恶谋划",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 5,
+    "effect": "改为两个5/5的古树",
+    "scope": "hand"
+  },
+  "CORE_REV_350": {
+    "name": "狂暴利齿",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 3,
+    "effect": "使其获得+1/+2",
+    "scope": "hand"
+  },
+  "CORE_REV_352": {
+    "name": "石缚加尔贡",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 3,
+    "effect": "同时对其攻击目标相邻的随从造成伤害",
+    "scope": "hand"
+  },
+  "CORE_REV_353": {
+    "name": "猎手阿尔迪莫",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 4,
+    "effect": "再召唤一个。注能（8）：再召唤一个！",
+    "scope": "hand"
+  },
+  "CORE_REV_601": {
+    "name": "冰冻之触",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 3,
+    "effect": "将一张冰冻之触置入你的手牌",
+    "scope": "hand"
+  },
+  "CORE_REV_750": {
+    "name": "罪碑坟场",
+    "metric": "cards_played",
+    "label": "本回合出牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "CORE_REV_835": {
+    "name": "小鬼大王拉法姆",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 5,
+    "effect": "使你的小鬼获得+2/+2",
+    "scope": "hand"
+  },
+  "CORE_REV_838": {
+    "name": "图腾巨像",
+    "metric": "minions_summoned",
+    "label": "召唤图腾",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "race": "TOTEM"
+    }
+  },
+  "CORE_REV_843": {
+    "name": "罪能魔像",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 3,
+    "effect": "获得属性值，数值等同于为本随从注能的随从的攻击力",
+    "scope": "hand"
+  },
+  "CORE_REV_906": {
+    "name": "德纳修斯大帝",
+    "metric": "infuse",
+    "label": "无限注能",
+    "target": 2,
+    "effect": "伤害增加1点",
+    "scope": "hand",
+    "repeat": true
+  },
+  "CORE_REV_920": {
+    "name": "可信的伪装",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 4,
+    "effect": "改为变形所有友方随从",
+    "scope": "hand"
+  },
+  "CORE_REV_933": {
+    "name": "灌能战斧",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 2,
+    "effect": "改为+2/+2",
+    "scope": "hand"
+  },
+  "CORE_REV_935": {
+    "name": "派对图腾",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 2,
+    "effect": "改为召唤两个",
+    "scope": "hand"
+  },
+  "CORE_REV_937": {
+    "name": "圣物匠赛·墨克斯",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 5,
+    "effect": "改为施放全部三个",
+    "scope": "hand"
+  },
+  "CORE_REV_938": {
+    "name": "暗影之门",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 2,
+    "effect": "将它的一张临时复制置入你的手牌",
+    "scope": "hand"
+  },
+  "CORE_REV_940": {
+    "name": "通灵领主德拉卡",
+    "metric": "cards_played",
+    "label": "本回合出牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "CORE_REV_956": {
+    "name": "亡者牧师",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 3,
+    "effect": "获得+2/+2",
+    "scope": "hand"
+  },
+  "CORE_REV_957": {
+    "name": "鱼人吸血鬼",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 4,
+    "effect": "法力值消耗为（0）点",
+    "scope": "hand"
+  },
+  "CORE_REV_958": {
+    "name": "餐会巨仆",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 3,
+    "effect": "使其获得+2攻击力和圣盾",
+    "scope": "hand"
+  },
+  "DAL_007": {
+    "name": "拉法姆的阴谋",
+    "metric": "native",
+    "label": "回合升级",
+    "target": null,
+    "effect": "",
+    "scope": "entity"
+  },
+  "DAL_008": {
+    "name": "砰砰博士的阴谋",
+    "metric": "native",
+    "label": "回合升级",
+    "target": null,
+    "effect": "",
+    "scope": "entity"
+  },
+  "DAL_009": {
+    "name": "哈加莎的阴谋",
+    "metric": "native",
+    "label": "回合升级",
+    "target": null,
+    "effect": "",
+    "scope": "entity"
+  },
+  "DAL_010": {
+    "name": "托瓦格尔的阴谋",
+    "metric": "native",
+    "label": "回合升级",
+    "target": null,
+    "effect": "",
+    "scope": "entity"
+  },
+  "DAL_011": {
+    "name": "拉祖尔的阴谋",
+    "metric": "native",
+    "label": "回合升级",
+    "target": null,
+    "effect": "",
+    "scope": "entity"
+  },
+  "DAL_357": {
+    "name": "卢森巴克",
+    "metric": "native",
+    "label": "休眠后恢复生命",
+    "target": 5,
+    "effect": "唤醒",
+    "scope": "entity"
+  },
+  "DAL_561": {
+    "name": "巨型小鬼",
+    "metric": "friendly_deaths",
+    "label": "持有时友方恶魔死亡",
+    "target": null,
+    "effect": "",
+    "scope": "hand",
+    "filter": {
+      "race": "DEMON"
+    }
+  },
+  "DAL_603": {
+    "name": "法力飓风",
+    "metric": "spells_played",
+    "label": "本回合施法",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "DAL_799": {
+    "name": "晶角雄鹿",
+    "metric": "healing",
+    "label": "累计治疗",
+    "target": 5,
+    "effect": "召唤自身复制",
+    "scope": "game"
+  },
+  "DED_524": {
+    "name": "多系施法者",
+    "metric": "spell_schools",
+    "label": "不同法术派系",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "DEEP_007": {
+    "name": "无畏爵士芬利",
+    "metric": "excavations",
+    "label": "累计发掘",
+    "target": 2,
+    "effect": "将所有敌方随从变形成为1/1的鱼人",
+    "scope": "game"
+  },
+  "DINO_409": {
+    "name": "科技恐龙",
+    "metric": "native",
+    "label": "当前费用",
+    "target": null,
+    "effect": "",
+    "scope": "entity",
+    "tag": "COST"
+  },
+  "DINO_410": {
+    "name": "凯洛斯的蛋",
+    "metric": "friendly_deaths",
+    "label": "同名蛋死亡",
+    "target": 5,
+    "effect": "同一枚蛋连续破壳5次孵化",
+    "scope": "game",
+    "filter": {
+      "name": "凯洛斯的蛋"
+    }
+  },
+  "DINO_410t2": {
+    "name": "凯洛斯的蛋",
+    "metric": "friendly_deaths",
+    "label": "同名蛋死亡",
+    "target": 5,
+    "effect": "同一枚蛋连续破壳5次孵化",
+    "scope": "game",
+    "filter": {
+      "name": "凯洛斯的蛋"
+    }
+  },
+  "DINO_410t3": {
+    "name": "凯洛斯的蛋",
+    "metric": "friendly_deaths",
+    "label": "同名蛋死亡",
+    "target": 5,
+    "effect": "同一枚蛋连续破壳5次孵化",
+    "scope": "game",
+    "filter": {
+      "name": "凯洛斯的蛋"
+    }
+  },
+  "DINO_410t4": {
+    "name": "凯洛斯的蛋",
+    "metric": "friendly_deaths",
+    "label": "同名蛋死亡",
+    "target": 5,
+    "effect": "同一枚蛋连续破壳5次孵化",
+    "scope": "game",
+    "filter": {
+      "name": "凯洛斯的蛋"
+    }
+  },
+  "DINO_410t5": {
+    "name": "凯洛斯的蛋",
+    "metric": "friendly_deaths",
+    "label": "同名蛋死亡",
+    "target": 5,
+    "effect": "同一枚蛋连续破壳5次孵化",
+    "scope": "game",
+    "filter": {
+      "name": "凯洛斯的蛋"
+    }
+  },
+  "DMF_004": {
+    "name": "尤格-萨隆，命运主宰",
+    "metric": "spells_played",
+    "label": "施放法术",
+    "target": 10,
+    "effect": "转动命运之轮",
+    "scope": "game"
+  },
+  "DMF_060": {
+    "name": "幽影猫头鹰",
+    "metric": "spells_played",
+    "label": "施放法术",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "DMF_084": {
+    "name": "恩佐斯宝石",
+    "metric": "friendly_deaths",
+    "label": "友方亡语随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "mechanic": "DEATHRATTLE"
+    }
+  },
+  "DMF_109": {
+    "name": "暗月先知塞格",
+    "metric": "native",
+    "label": "触发友方奥秘",
+    "target": null,
+    "effect": "",
+    "scope": "entity"
+  },
+  "DMF_519": {
+    "name": "奖品掠夺者",
+    "metric": "cards_played",
+    "label": "本回合出牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "DRG_008": {
+    "name": "正义感召",
+    "metric": "quest",
+    "label": "召唤五个随从",
+    "target": 5,
+    "effect": "使你的所有随从获得+1/+1",
+    "scope": "entity"
+  },
+  "DRG_019": {
+    "name": "废墟之子",
+    "metric": "native",
+    "label": "祈求",
+    "target": 2,
+    "effect": "召唤本随从的两个复制",
+    "scope": "entity"
+  },
+  "DRG_027": {
+    "name": "幽影潜藏者",
+    "metric": "native",
+    "label": "祈求",
+    "target": 2,
+    "effect": "将三张幸运币置入你的手牌",
+    "scope": "entity"
+  },
+  "DRG_051": {
+    "name": "人多势众",
+    "metric": "quest",
+    "label": "消耗10点法力值用于随从牌上",
+    "target": 10,
+    "effect": "从你的牌库中召唤一个随从",
+    "scope": "entity"
+  },
+  "DRG_109": {
+    "name": "法力巨人",
+    "metric": "native",
+    "label": "当前费用",
+    "target": null,
+    "effect": "",
+    "scope": "entity",
+    "tag": "COST"
+  },
+  "DRG_203": {
+    "name": "暗藏的信徒",
+    "metric": "native",
+    "label": "祈求",
+    "target": 2,
+    "effect": "抽三张牌",
+    "scope": "entity"
+  },
+  "DRG_217": {
+    "name": "巨龙的兽群",
+    "metric": "native",
+    "label": "祈求",
+    "target": 2,
+    "effect": "使它们获得+3/+3",
+    "scope": "entity"
+  },
+  "DRG_251": {
+    "name": "扫清道路",
+    "metric": "quest",
+    "label": "召唤三个突袭随从",
+    "target": 3,
+    "effect": "召唤一头4/4并具有突袭的狮鹫",
+    "scope": "entity"
+  },
+  "DRG_255": {
+    "name": "病毒增援",
+    "metric": "quest",
+    "label": "使用你的英雄技能三次",
+    "target": 3,
+    "effect": "召唤三个2/1的麻风侏儒",
+    "scope": "entity"
+  },
+  "DRG_258": {
+    "name": "庇护",
+    "metric": "quest",
+    "label": "在一回合内不受伤害",
+    "target": 1,
+    "effect": "召唤一个3/6并具有嘲讽的随从",
+    "scope": "entity"
+  },
+  "DRG_300": {
+    "name": "命运编织者",
+    "metric": "native",
+    "label": "祈求",
+    "target": 2,
+    "effect": "使你的手牌法力值消耗减少（1）点",
+    "scope": "entity"
+  },
+  "DRG_317": {
+    "name": "保护甲板",
+    "metric": "quest",
+    "label": "用你的英雄攻击两次",
+    "target": 2,
+    "effect": "将三张“爪击”法术牌置入你的手牌",
+    "scope": "entity"
+  },
+  "DRG_323": {
+    "name": "学习龙语",
+    "metric": "quest",
+    "label": "消耗8点法力值用于法术牌上",
+    "target": 8,
+    "effect": "召唤一条6/6的龙",
+    "scope": "entity"
+  },
+  "DRG_324": {
+    "name": "元素盟军",
+    "metric": "quest",
+    "label": "连续两个回合使用元素牌",
+    "target": 2,
+    "effect": "从你的牌库中抽三张法术牌",
+    "scope": "entity"
+  },
+  "EDR_430": {
+    "name": "艾森娜",
+    "metric": "friendly_deaths",
+    "label": "友方随从死亡",
+    "target": 20,
+    "effect": "随机分配20点伤害",
+    "scope": "game"
+  },
+  "EDR_465": {
+    "name": "伊森德雷",
+    "metric": "friendly_deaths",
+    "label": "伊森德雷死亡",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "name": "伊森德雷"
+    }
+  },
+  "EDR_477": {
+    "name": "明根捕食花",
+    "metric": "hero_power",
+    "label": "使用英雄技能",
+    "target": null,
+    "effect": "每次减1费",
+    "scope": "game"
+  },
+  "EDR_526": {
+    "name": "雷弗拉尔，恶念巨蛛",
+    "metric": "cards_played",
+    "label": "使用同名牌",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "name": "雷弗拉尔，恶念巨蛛"
+    }
+  },
+  "EDR_941": {
+    "name": "星涌术",
+    "metric": "friendly_deaths",
+    "label": "友方随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "END_004": {
+    "name": "愤怒残魂",
+    "metric": "deaths",
+    "label": "本回合随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "END_009": {
+    "name": "破碎现实",
+    "metric": "friendly_deaths",
+    "label": "树人死亡",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "name": "树人"
+    }
+  },
+  "END_017": {
+    "name": "征战时光之末",
+    "metric": "quest",
+    "label": "填满你的手牌，然后清空",
+    "target": null,
+    "effect": "提克和托克",
+    "scope": "entity"
+  },
+  "END_030": {
+    "name": "失控龙蛙",
+    "metric": "overload",
+    "label": "累计过载水晶",
+    "target": null,
+    "effect": "每个减1费",
+    "scope": "game"
+  },
+  "ETC_073": {
+    "name": "押韵狂人",
+    "metric": "cards_played",
+    "label": "使用连击牌",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "mechanic": "COMBO"
+    }
+  },
+  "ETC_336": {
+    "name": "自由飞鸟",
+    "metric": "cards_played",
+    "label": "使用同名牌",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "name": "自由飞鸟"
+    }
+  },
+  "ETC_408": {
+    "name": "滑铲铁腿",
+    "metric": "native",
+    "label": "使用随从类型数",
+    "target": null,
+    "effect": "",
+    "scope": "entity"
+  },
+  "ETC_409": {
+    "name": "融合独奏团",
+    "metric": "native",
+    "label": "使用随从类型数",
+    "target": null,
+    "effect": "",
+    "scope": "entity"
+  },
+  "ETC_410": {
+    "name": "蛇啮鼓手",
+    "metric": "deaths",
+    "label": "本回合随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "EX1_613": {
+    "name": "艾德温·范克里夫",
+    "metric": "cards_played",
+    "label": "本回合出牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "FB_Champs_LOOT_080": {
+    "name": "小型法术翡翠",
+    "metric": "cards_played",
+    "label": "持有时使用奥秘",
+    "target": 1,
+    "effect": "升级",
+    "scope": "hand",
+    "filter": {
+      "mechanic": "SECRET"
+    }
+  },
+  "FIR_919": {
+    "name": "永燃火凤",
+    "metric": "cards_played",
+    "label": "本回合出牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "FP1_014": {
+    "name": "斯塔拉格",
+    "metric": "deaths",
+    "label": "费尔根死亡",
+    "target": 1,
+    "effect": "亡语召唤塔迪乌斯",
+    "scope": "game",
+    "filter": {
+      "name": "费尔根"
+    }
+  },
+  "FP1_015": {
+    "name": "费尔根",
+    "metric": "deaths",
+    "label": "斯塔拉格死亡",
+    "target": 1,
+    "effect": "亡语召唤塔迪乌斯",
+    "scope": "game",
+    "filter": {
+      "name": "斯塔拉格"
+    }
+  },
+  "GDB_131": {
+    "name": "维伦，流亡者领袖",
+    "metric": "minions_played",
+    "label": "使用德莱尼",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "race": "DRAENEI"
+    }
+  },
+  "GDB_142": {
+    "name": "无界空宇",
+    "metric": "native",
+    "label": "当前费用",
+    "target": null,
+    "effect": "战吼消灭所有其他随从",
+    "scope": "entity",
+    "tag": "COST"
+  },
+  "GDB_237": {
+    "name": "接触异星生物",
+    "metric": "native",
+    "label": "当前费用",
+    "target": null,
+    "effect": "",
+    "scope": "entity",
+    "tag": "COST"
+  },
+  "GIL_820": {
+    "name": "沙德沃克",
+    "metric": "cards_played",
+    "label": "使用战吼牌",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "mechanic": "BATTLECRY"
+    }
+  },
+  "ICC_090": {
+    "name": "雪怒巨人",
+    "metric": "overload",
+    "label": "累计过载水晶",
+    "target": null,
+    "effect": "每个减1费",
+    "scope": "game"
+  },
+  "ICC_831": {
+    "name": "鲜血掠夺者古尔丹",
+    "metric": "friendly_deaths",
+    "label": "友方恶魔死亡",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "race": "DEMON"
+    }
+  },
+  "ICC_835": {
+    "name": "哈多诺克斯",
+    "metric": "friendly_deaths",
+    "label": "友方嘲讽随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "mechanic": "TAUNT"
+    }
+  },
+  "ICC_841": {
+    "name": "鲜血女王兰娜瑟尔",
+    "metric": "native",
+    "label": "累计弃牌",
+    "target": null,
+    "effect": "",
+    "scope": "entity"
+  },
+  "ICC_904": {
+    "name": "邪骨骷髅",
+    "metric": "deaths",
+    "label": "本回合随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "ICC_910": {
+    "name": "鬼灵匪贼",
+    "metric": "cards_played",
+    "label": "本回合出牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "JAIL_200": {
+    "name": "污染厨房",
+    "metric": "hero_attacks",
+    "label": "英雄攻击",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "JAIL_470": {
+    "name": "玉莲帮捣蛋鬼",
+    "metric": "native",
+    "label": "射击次数",
+    "target": null,
+    "effect": "",
+    "scope": "entity"
+  },
+  "JAIL_474": {
+    "name": "青玉守卫",
+    "metric": "cards_played",
+    "label": "使用2费牌",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "cost": 2
+    }
+  },
+  "JAIL_735": {
+    "name": "紫罗兰条令",
+    "metric": "spells_played",
+    "label": "本回合施法",
+    "target": 3,
+    "effect": "再召唤一次",
+    "scope": "turn"
+  },
+  "JAIL_909": {
+    "name": "迪菲亚跟风狗",
+    "metric": "cards_played",
+    "label": "本回合出牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "JAIL_974": {
+    "name": "被绑的大法师",
+    "metric": "friendly_deaths",
+    "label": "其他同名随从死亡",
+    "target": 4,
+    "effect": "亡语随机施放火球术",
+    "scope": "game",
+    "filter": {
+      "name": "被绑的大法师"
+    }
+  },
+  "JAM_016": {
+    "name": "渊狱贝斯手",
+    "metric": "native",
+    "label": "当前费用",
+    "target": null,
+    "effect": "",
+    "scope": "entity",
+    "tag": "COST"
+  },
+  "KAR_711": {
+    "name": "奥术巨人",
+    "metric": "spells_played",
+    "label": "施放法术",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "LEG_RLK_744": {
+    "name": "缝合巨人",
+    "metric": "corpses_spent",
+    "label": "累计消耗残骸",
+    "target": null,
+    "effect": "每份减1费",
+    "scope": "game"
+  },
+  "LOE_026": {
+    "name": "亡者归来",
+    "metric": "deaths",
+    "label": "双方鱼人死亡",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "race": "MURLOC"
+    }
+  },
+  "LOOT_051": {
+    "name": "小型法术玉石",
+    "metric": "armor",
+    "label": "持有时获得护甲",
+    "target": 3,
+    "effect": "升级",
+    "scope": "hand"
+  },
+  "LOOT_051t1": {
+    "name": "法术玉石",
+    "metric": "armor",
+    "label": "持有时获得护甲",
+    "target": 3,
+    "effect": "升级",
+    "scope": "hand"
+  },
+  "LOOT_064": {
+    "name": "小型法术蓝宝石",
+    "metric": "overload",
+    "label": "持有时过载水晶",
+    "target": 3,
+    "effect": "升级",
+    "scope": "hand"
+  },
+  "LOOT_064t1": {
+    "name": "法术蓝宝石",
+    "metric": "overload",
+    "label": "持有时过载水晶",
+    "target": 3,
+    "effect": "升级",
+    "scope": "hand"
+  },
+  "LOOT_080": {
+    "name": "小型法术翡翠",
+    "metric": "cards_played",
+    "label": "持有时使用奥秘",
+    "target": 1,
+    "effect": "升级",
+    "scope": "hand",
+    "filter": {
+      "mechanic": "SECRET"
+    }
+  },
+  "LOOT_080t2": {
+    "name": "法术翡翠",
+    "metric": "cards_played",
+    "label": "持有时使用奥秘",
+    "target": 1,
+    "effect": "升级",
+    "scope": "hand",
+    "filter": {
+      "mechanic": "SECRET"
+    }
+  },
+  "LOOT_091": {
+    "name": "小型法术珍珠",
+    "metric": "healing",
+    "label": "持有时治疗",
+    "target": 3,
+    "effect": "升级",
+    "scope": "hand"
+  },
+  "LOOT_091t1": {
+    "name": "法术珍珠",
+    "metric": "healing",
+    "label": "持有时治疗",
+    "target": 3,
+    "effect": "升级",
+    "scope": "hand"
+  },
+  "LOOT_103": {
+    "name": "小型法术红宝石",
+    "metric": "minions_played",
+    "label": "持有时使用元素",
+    "target": 2,
+    "effect": "升级",
+    "scope": "hand",
+    "filter": {
+      "race": "ELEMENTAL"
+    }
+  },
+  "LOOT_103t1": {
+    "name": "法术红宝石",
+    "metric": "minions_played",
+    "label": "持有时使用元素",
+    "target": 2,
+    "effect": "升级",
+    "scope": "hand",
+    "filter": {
+      "race": "ELEMENTAL"
+    }
+  },
+  "LOOT_187": {
+    "name": "暮光召唤",
+    "metric": "friendly_deaths",
+    "label": "友方亡语随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "mechanic": "DEATHRATTLE"
+    }
+  },
+  "LOOT_503": {
+    "name": "小型法术黑曜石",
+    "metric": "cards_played",
+    "label": "持有时使用亡语牌",
+    "target": 3,
+    "effect": "升级",
+    "scope": "hand",
+    "filter": {
+      "mechanic": "DEATHRATTLE"
+    }
+  },
+  "LOOT_503t": {
+    "name": "法术黑曜石",
+    "metric": "cards_played",
+    "label": "持有时使用亡语牌",
+    "target": 3,
+    "effect": "升级",
+    "scope": "hand",
+    "filter": {
+      "mechanic": "DEATHRATTLE"
+    }
+  },
+  "LOOT_507": {
+    "name": "小型法术钻石",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 4,
+    "effect": "升级",
+    "scope": "hand"
+  },
+  "LOOT_507t": {
+    "name": "法术钻石",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 4,
+    "effect": "升级",
+    "scope": "hand"
+  },
+  "MAW_003": {
+    "name": "图腾物证",
+    "metric": "infuse",
+    "label": "注能图腾",
+    "target": 3,
+    "effect": "改为召唤全部4个",
+    "scope": "hand",
+    "filter": {
+      "race": "TOTEM"
+    }
+  },
+  "MAW_009": {
+    "name": "影犬",
+    "metric": "infuse",
+    "label": "注能野兽",
+    "target": 3,
+    "effect": "获得突袭",
+    "scope": "hand",
+    "filter": {
+      "race": "BEAST"
+    }
+  },
+  "MAW_012": {
+    "name": "邪能之乱",
+    "metric": "infuse",
+    "label": "注能恶魔",
+    "target": 3,
+    "effect": "改为召唤三个",
+    "scope": "hand",
+    "filter": {
+      "race": "DEMON"
+    }
+  },
+  "MAW_020": {
+    "name": "潦草的书记员",
+    "metric": "cards_played",
+    "label": "本回合出牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "MAW_033": {
+    "name": "被告希尔瓦娜斯",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 7,
+    "effect": "改为夺取其控制权",
+    "scope": "hand"
+  },
+  "MIS_914": {
+    "name": "量产品9号",
+    "metric": "native",
+    "label": "触发友方奥秘",
+    "target": null,
+    "effect": "",
+    "scope": "entity"
+  },
+  "MIS_918": {
+    "name": "灯火机器人",
+    "metric": "spells_played",
+    "label": "神圣法术",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "school": "HOLY"
+    }
+  },
+  "NX2_005": {
+    "name": "缝合造物",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 2,
+    "effect": "获得+3/+3。法力渴求（8）：获得+4/+4",
+    "scope": "hand"
+  },
+  "NX2_011": {
+    "name": "死中新生",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 6,
+    "effect": "法力值消耗为（1）点",
+    "scope": "hand"
+  },
+  "NX2_026": {
+    "name": "邪鳞唤醒师",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 3,
+    "effect": "从你的牌库中召唤一个不同的恶魔",
+    "scope": "hand"
+  },
+  "NX2_035": {
+    "name": "霜鳞海妖",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 3,
+    "effect": "随机冻结3个敌方随从",
+    "scope": "hand"
+  },
+  "OG_028": {
+    "name": "深渊魔物",
+    "metric": "minions_summoned",
+    "label": "召唤图腾",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "race": "TOTEM"
+    }
+  },
+  "OG_133": {
+    "name": "恩佐斯",
+    "metric": "friendly_deaths",
+    "label": "友方亡语随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "mechanic": "DEATHRATTLE"
+    }
+  },
+  "OG_134": {
+    "name": "尤格-萨隆",
+    "metric": "spells_played",
+    "label": "施放法术",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "ONY_005": {
+    "name": "卡扎库杉",
+    "metric": "minions_played",
+    "label": "使用其他龙牌",
+    "target": 4,
+    "effect": "替换宝藏牌库",
+    "scope": "game",
+    "filter": {
+      "race": "DRAGON"
+    }
+  },
+  "ONY_030": {
+    "name": "军情七处走私贩",
+    "metric": "si7",
+    "label": "使用军情七处牌",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "REV_013": {
+    "name": "石裔指控者",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 5,
+    "effect": "获得“战吼：造成5点伤害。”",
+    "scope": "hand"
+  },
+  "REV_017": {
+    "name": "贪食的吞噬者",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 5,
+    "effect": "还会吞食相邻随从",
+    "scope": "hand"
+  },
+  "REV_019": {
+    "name": "饥饿的愚人",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 4,
+    "effect": "改为抽三张牌",
+    "scope": "hand"
+  },
+  "REV_021": {
+    "name": "逐罪者凯尔萨斯",
+    "metric": "minions_played",
+    "label": "本回合随从牌",
+    "target": 3,
+    "effect": "每第三张随从牌为0费",
+    "scope": "turn",
+    "repeat": true,
+    "requires_board": true
+  },
+  "REV_244": {
+    "name": "调皮的小鬼",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 3,
+    "effect": "改为召唤两个复制",
+    "scope": "hand"
+  },
+  "REV_252": {
+    "name": "净场",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 3,
+    "effect": "改为小于或等于6",
+    "scope": "hand"
+  },
+  "REV_336": {
+    "name": "罪恶谋划",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 5,
+    "effect": "改为两个5/5的古树",
+    "scope": "hand"
+  },
+  "REV_350": {
+    "name": "狂暴利齿",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 3,
+    "effect": "使其获得+1/+2",
+    "scope": "hand"
+  },
+  "REV_352": {
+    "name": "石缚加尔贡",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 3,
+    "effect": "同时对其攻击目标相邻的随从造成伤害",
+    "scope": "hand"
+  },
+  "REV_353": {
+    "name": "猎手阿尔迪莫",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 4,
+    "effect": "再召唤一个。注能（8）：再召唤一个！",
+    "scope": "hand"
+  },
+  "REV_601": {
+    "name": "冰冻之触",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 3,
+    "effect": "将一张冰冻之触置入你的手牌",
+    "scope": "hand"
+  },
+  "REV_750": {
+    "name": "罪碑坟场",
+    "metric": "cards_played",
+    "label": "本回合出牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "REV_835": {
+    "name": "小鬼大王拉法姆",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 5,
+    "effect": "使你的小鬼获得+2/+2",
+    "scope": "hand"
+  },
+  "REV_838": {
+    "name": "图腾巨像",
+    "metric": "minions_summoned",
+    "label": "召唤图腾",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "race": "TOTEM"
+    }
+  },
+  "REV_843": {
+    "name": "罪能魔像",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 3,
+    "effect": "获得属性值，数值等同于为本随从注能的随从的攻击力",
+    "scope": "hand"
+  },
+  "REV_906": {
+    "name": "德纳修斯大帝",
+    "metric": "infuse",
+    "label": "无限注能",
+    "target": 2,
+    "effect": "伤害增加1点",
+    "scope": "hand",
+    "repeat": true
+  },
+  "REV_906t": {
+    "name": "德纳修斯大帝",
+    "metric": "infuse",
+    "label": "无限注能",
+    "target": 2,
+    "effect": "伤害增加1点",
+    "scope": "hand",
+    "repeat": true
+  },
+  "REV_920": {
+    "name": "可信的伪装",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 4,
+    "effect": "改为变形所有友方随从",
+    "scope": "hand"
+  },
+  "REV_933": {
+    "name": "灌能战斧",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 2,
+    "effect": "改为+2/+2",
+    "scope": "hand"
+  },
+  "REV_935": {
+    "name": "派对图腾",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 2,
+    "effect": "改为召唤两个",
+    "scope": "hand"
+  },
+  "REV_937": {
+    "name": "圣物匠赛·墨克斯",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 5,
+    "effect": "改为施放全部三个",
+    "scope": "hand"
+  },
+  "REV_938": {
+    "name": "暗影之门",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 2,
+    "effect": "将它的一张临时复制置入你的手牌",
+    "scope": "hand"
+  },
+  "REV_940": {
+    "name": "通灵领主德拉卡",
+    "metric": "cards_played",
+    "label": "本回合出牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "REV_956": {
+    "name": "亡者牧师",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 3,
+    "effect": "获得+2/+2",
+    "scope": "hand"
+  },
+  "REV_957": {
+    "name": "鱼人吸血鬼",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 4,
+    "effect": "法力值消耗为（0）点",
+    "scope": "hand"
+  },
+  "REV_958": {
+    "name": "餐会巨仆",
+    "metric": "infuse",
+    "label": "注能",
+    "target": 3,
+    "effect": "使其获得+2攻击力和圣盾",
+    "scope": "hand"
+  },
+  "RLK_213": {
+    "name": "复仇重击者",
+    "metric": "cards_played",
+    "label": "使用流放牌",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "mechanic": "OUTCAST"
+    }
+  },
+  "RLK_744": {
+    "name": "缝合巨人",
+    "metric": "corpses_spent",
+    "label": "累计消耗残骸",
+    "target": null,
+    "effect": "每份减1费",
+    "scope": "game"
+  },
+  "RLK_825": {
+    "name": "哮雷龙鹰",
+    "metric": "hero_attacks",
+    "label": "英雄攻击",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "SCH_139": {
+    "name": "虔诚的学徒",
+    "metric": "native",
+    "label": "当前费用",
+    "target": null,
+    "effect": "",
+    "scope": "entity",
+    "tag": "COST"
+  },
+  "SCH_162": {
+    "name": "维克图斯",
+    "metric": "friendly_deaths",
+    "label": "友方亡语随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "mechanic": "DEATHRATTLE"
+    }
+  },
+  "SW_028": {
+    "name": "开进码头",
+    "metric": "quest",
+    "label": "使用三张海盗牌",
+    "target": 3,
+    "effect": "抽一张武器牌",
+    "scope": "entity"
+  },
+  "SW_028t": {
+    "name": "制造混乱",
+    "metric": "quest",
+    "label": "使用三张海盗牌",
+    "target": 3,
+    "effect": "随机对一个敌人造成2点伤害，触发两次",
+    "scope": "entity"
+  },
+  "SW_028t2": {
+    "name": "保证补给",
+    "metric": "quest",
+    "label": "使用三张海盗牌",
+    "target": 3,
+    "effect": "船长洛卡拉",
+    "scope": "entity"
+  },
+  "SW_031": {
+    "name": "号令元素",
+    "metric": "quest",
+    "label": "使用三张过载牌",
+    "target": 3,
+    "effect": "解锁你过载的法力水晶",
+    "scope": "entity"
+  },
+  "SW_031t": {
+    "name": "搬移磐石",
+    "metric": "quest",
+    "label": "使用三张过载牌",
+    "target": 3,
+    "effect": "召唤一个3/3并具有嘲讽的元素",
+    "scope": "entity"
+  },
+  "SW_031t2": {
+    "name": "驯服火焰",
+    "metric": "quest",
+    "label": "使用两张过载牌",
+    "target": 2,
+    "effect": "风暴召唤者布鲁坎",
+    "scope": "entity"
+  },
+  "SW_035": {
+    "name": "充能召唤",
+    "metric": "cards_played",
+    "label": "使用过载牌",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "mechanic": "OVERLOAD"
+    }
+  },
+  "SW_037": {
+    "name": "怒缚蛮兵",
+    "metric": "cards_drawn",
+    "label": "本回合抽牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "SW_039": {
+    "name": "一决胜负",
+    "metric": "quest",
+    "label": "在一回合中抽五张牌",
+    "target": 5,
+    "effect": "使抽到的牌法力值消耗减少（1）点",
+    "scope": "entity"
+  },
+  "SW_039t": {
+    "name": "汲取动力",
+    "metric": "quest",
+    "label": "在一回合中抽六张牌",
+    "target": 6,
+    "effect": "使抽到的牌法力值消耗减少（1）点",
+    "scope": "entity"
+  },
+  "SW_039t3": {
+    "name": "关闭传送门",
+    "metric": "quest",
+    "label": "在一回合中抽六张牌",
+    "target": 6,
+    "effect": "屠魔者库尔特鲁斯",
+    "scope": "entity"
+  },
+  "SW_044": {
+    "name": "杰斯·织暗",
+    "metric": "spells_played",
+    "label": "邪能法术",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "school": "FEL"
+    }
+  },
+  "SW_052": {
+    "name": "探查内鬼",
+    "metric": "quest",
+    "label": "使用两张军情七处牌",
+    "target": 2,
+    "effect": "将一张间谍小工具置入你的手牌",
+    "scope": "entity"
+  },
+  "SW_052t": {
+    "name": "了解真相",
+    "metric": "quest",
+    "label": "使用两张军情七处牌",
+    "target": 2,
+    "effect": "将一张间谍小工具置入你的手牌",
+    "scope": "entity"
+  },
+  "SW_052t2": {
+    "name": "标出叛徒",
+    "metric": "quest",
+    "label": "使用两张军情七处牌",
+    "target": 2,
+    "effect": "间谍大师斯卡布斯",
+    "scope": "entity"
+  },
+  "SW_075": {
+    "name": "艾尔文野猪",
+    "metric": "friendly_deaths",
+    "label": "友方野猪死亡",
+    "target": 10,
+    "effect": "亡语装备锯齿符文剑",
+    "scope": "game",
+    "filter": {
+      "name": "艾尔文野猪"
+    }
+  },
+  "SW_091": {
+    "name": "恶魔之种",
+    "metric": "quest",
+    "label": "在你的回合中受到12点伤害",
+    "target": 12,
+    "effect": "吸血。对敌方英雄造成3点伤害",
+    "scope": "entity"
+  },
+  "SW_091t": {
+    "name": "建立连接",
+    "metric": "quest",
+    "label": "在你的回合中受到12点伤害",
+    "target": 12,
+    "effect": "吸血。对敌方英雄造成3点伤害",
+    "scope": "entity"
+  },
+  "SW_091t3": {
+    "name": "完成仪式",
+    "metric": "quest",
+    "label": "在你的回合中受到12点伤害",
+    "target": 12,
+    "effect": "枯萎化身塔姆辛",
+    "scope": "entity"
+  },
+  "SW_313": {
+    "name": "挺身而出",
+    "metric": "quest",
+    "label": "使用三张不同的法力值消耗为（1）的牌",
+    "target": 3,
+    "effect": "装备一把1/4的圣光的正义",
+    "scope": "entity"
+  },
+  "SW_313t": {
+    "name": "荡平道路",
+    "metric": "quest",
+    "label": "使用三张不同的法力值消耗为（1）的牌",
+    "target": 3,
+    "effect": "升级你的英雄技能",
+    "scope": "entity"
+  },
+  "SW_313t2": {
+    "name": "为逝者复仇",
+    "metric": "quest",
+    "label": "使用三张不同的法力值消耗为（1）的牌",
+    "target": 3,
+    "effect": "圣光化身凯瑞尔",
+    "scope": "entity"
+  },
+  "SW_322": {
+    "name": "保卫矮人区",
+    "metric": "quest",
+    "label": "通过三张法术牌造成伤害",
+    "target": 3,
+    "effect": "你的英雄技能能够以随从为目标",
+    "scope": "entity"
+  },
+  "SW_322t": {
+    "name": "占据高地",
+    "metric": "quest",
+    "label": "通过两张法术牌造成伤害",
+    "target": 2,
+    "effect": "将你的英雄技能法力值消耗变为（0）点",
+    "scope": "entity"
+  },
+  "SW_322t2": {
+    "name": "干掉他们",
+    "metric": "quest",
+    "label": "通过两张法术牌造成伤害",
+    "target": 2,
+    "effect": "射击大师塔维什",
+    "scope": "entity"
+  },
+  "SW_411": {
+    "name": "军情七处线人",
+    "metric": "si7",
+    "label": "使用军情七处牌",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "SW_417": {
+    "name": "军情七处刺客",
+    "metric": "si7",
+    "label": "使用军情七处牌",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "SW_428": {
+    "name": "游园迷梦",
+    "metric": "quest",
+    "label": "使你的英雄获得4点攻击力",
+    "target": 4,
+    "effect": "获得5点护甲值",
+    "scope": "entity"
+  },
+  "SW_428t": {
+    "name": "保护松鼠",
+    "metric": "quest",
+    "label": "使你的英雄获得5点攻击力",
+    "target": 5,
+    "effect": "获得5点护甲值，抽一张牌",
+    "scope": "entity"
+  },
+  "SW_428t2": {
+    "name": "野性暴朋",
+    "metric": "quest",
+    "label": "使你的英雄获得6点攻击力",
+    "target": 6,
+    "effect": "铁肤古夫",
+    "scope": "entity"
+  },
+  "SW_433": {
+    "name": "寻求指引",
+    "metric": "quest",
+    "label": "使用法力值消耗为（2），（3），（4）的牌各一张",
+    "target": 3,
+    "effect": "从你的牌库中发现一张牌",
+    "scope": "entity"
+  },
+  "SW_433t": {
+    "name": "发现虚空碎片",
+    "metric": "quest",
+    "label": "使用法力值消耗为（5）和（6）的牌各一张",
+    "target": 2,
+    "effect": "从你的牌库中发现一张牌",
+    "scope": "entity"
+  },
+  "SW_433t2": {
+    "name": "照亮虚空",
+    "metric": "quest",
+    "label": "使用法力值消耗为（7）和（8）的牌各一张",
+    "target": 2,
+    "effect": "圣徒泽瑞拉",
+    "scope": "entity"
+  },
+  "SW_450": {
+    "name": "巫师的计策",
+    "metric": "quest",
+    "label": "施放火焰，冰霜和奥术法术各一个",
+    "target": 3,
+    "effect": "抽一张法术牌",
+    "scope": "entity"
+  },
+  "SW_450t": {
+    "name": "拖延时间",
+    "metric": "quest",
+    "label": "施放火焰，冰霜和奥术法术各一个",
+    "target": 3,
+    "effect": "发现上述派系中的一张法术牌",
+    "scope": "entity"
+  },
+  "SW_450t2": {
+    "name": "抵达传送大厅",
+    "metric": "quest",
+    "label": "施放火焰，冰霜和奥术法术各一个",
+    "target": 3,
+    "effect": "奥术师晨拥",
+    "scope": "entity"
+  },
+  "TID_074": {
+    "name": "上古海怪杀手",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 3,
+    "effect": "造成5点伤害",
+    "scope": "hand"
+  },
+  "TID_077": {
+    "name": "光鳐",
+    "metric": "cards_played",
+    "label": "使用圣骑士牌",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "class": "PALADIN"
+    }
+  },
+  "TIME_005": {
+    "name": "时空大盗拉法姆",
+    "metric": "rafaams",
+    "label": "其余不同拉法姆",
+    "target": 9,
+    "effect": "消灭敌方英雄",
+    "scope": "game",
+    "members": [
+      "TIME_005t1",
+      "TIME_005t2",
+      "TIME_005t3",
+      "TIME_005t4",
+      "TIME_005t5",
+      "TIME_005t6",
+      "TIME_005t7",
+      "TIME_005t8",
+      "TIME_005t9"
+    ]
+  },
+  "TLC_106": {
+    "name": "末日使者安布拉",
+    "metric": "friendly_deaths",
+    "label": "友方亡语随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "mechanic": "DEATHRATTLE"
+    }
+  },
+  "TLC_229": {
+    "name": "群山之灵",
+    "metric": "quest",
+    "label": "使用6个不同类型的随从牌",
+    "target": 6,
+    "effect": "阿沙隆",
+    "scope": "entity"
+  },
+  "TLC_239": {
+    "name": "治愈荒野",
+    "metric": "quest",
+    "label": "填满你的面板，总计3回合",
+    "target": 3,
+    "effect": "永茂之花",
+    "scope": "entity"
+  },
+  "TLC_426": {
+    "name": "潜入葛拉卡",
+    "metric": "quest",
+    "label": "召唤6个鱼人",
+    "target": 6,
+    "effect": "你召唤的鱼人获得+1/+1",
+    "scope": "entity",
+    "repeat": true
+  },
+  "TLC_433": {
+    "name": "恐怖再起",
+    "metric": "quest",
+    "label": "消耗15份残骸",
+    "target": 15,
+    "effect": "泰拉克斯，魔骸暴龙",
+    "scope": "entity"
+  },
+  "TLC_446": {
+    "name": "逃离邪能地窟",
+    "metric": "quest",
+    "label": "使用6张临时牌",
+    "target": 6,
+    "effect": "邪能地窟裂隙",
+    "scope": "entity"
+  },
+  "TLC_460": {
+    "name": "禁忌序列",
+    "metric": "quest",
+    "label": "发现8张牌",
+    "target": 8,
+    "effect": "源生之石",
+    "scope": "entity"
+  },
+  "TLC_513": {
+    "name": "暗中设伏",
+    "metric": "quest",
+    "label": "将卡牌洗入你的牌库，总计5次",
+    "target": 5,
+    "effect": "暮影大师",
+    "scope": "entity"
+  },
+  "TLC_602": {
+    "name": "走进失落之城",
+    "metric": "quest",
+    "label": "存活10个回合",
+    "target": 10,
+    "effect": "拉特维厄斯，城市之眼",
+    "scope": "entity"
+  },
+  "TLC_631": {
+    "name": "放出巨虫",
+    "metric": "quest",
+    "label": "在你的回合对敌人造成刚好2点伤害，总计12次",
+    "target": 12,
+    "effect": "格里什巨虫",
+    "scope": "entity"
+  },
+  "TLC_817": {
+    "name": "寻求平衡",
+    "metric": "quest",
+    "label": "神圣与暗影任务",
+    "target": null,
+    "effect": "分别施放6个法术",
+    "scope": "entity"
+  },
+  "TLC_817t": {
+    "name": "荡除暗影",
+    "metric": "quest",
+    "label": "施放6个神圣法术",
+    "target": 6,
+    "effect": "生命之息",
+    "scope": "entity"
+  },
+  "TLC_817t2": {
+    "name": "污染光明",
+    "metric": "quest",
+    "label": "施放6个暗影法术",
+    "target": 6,
+    "effect": "死亡之触",
+    "scope": "entity"
+  },
+  "TLC_830": {
+    "name": "食物链",
+    "metric": "quest",
+    "label": "使用攻击力为1，3，5，7的野兽牌各一张",
+    "target": 4,
+    "effect": "绍克",
+    "scope": "entity"
+  },
+  "TLC_EVENT_400": {
+    "name": "围攻城门",
+    "metric": "quest",
+    "label": "使用亡灵或野兽牌，总计3张",
+    "target": 3,
+    "effect": "制造一个自定义的僵尸兽，其法力值消耗减少（3）点",
+    "scope": "entity"
+  },
+  "TOY_054": {
+    "name": "卡牌评级师",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 1,
+    "effect": "从你的牌库中发现一张牌",
+    "scope": "hand"
+  },
+  "TOY_385": {
+    "name": "时空扭曲者扎里米",
+    "metric": "minions_played",
+    "label": "使用其他龙牌",
+    "target": 8,
+    "effect": "获得额外回合",
+    "scope": "game",
+    "filter": {
+      "race": "DRAGON"
+    }
+  },
+  "TOY_519": {
+    "name": "一件不留",
+    "metric": "cards_drawn",
+    "label": "本回合抽牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "TOY_530": {
+    "name": "游乐巨人",
+    "metric": "cards_drawn",
+    "label": "累计抽牌",
+    "target": null,
+    "effect": "每张减1费",
+    "scope": "game"
+  },
+  "TOY_645": {
+    "name": "小型法术欧珀石",
+    "metric": "hero_attacks",
+    "label": "持有时英雄攻击",
+    "target": 2,
+    "effect": "升级",
+    "scope": "hand"
+  },
+  "TOY_645t": {
+    "name": "法术欧珀石",
+    "metric": "hero_attacks",
+    "label": "持有时英雄攻击",
+    "target": 2,
+    "effect": "升级",
+    "scope": "hand"
+  },
+  "TOY_825": {
+    "name": "小型法术尖晶石",
+    "metric": "corpses_gained",
+    "label": "持有时获得残骸",
+    "target": 5,
+    "effect": "升级",
+    "scope": "hand"
+  },
+  "TOY_825t": {
+    "name": "法术尖晶石",
+    "metric": "corpses_gained",
+    "label": "持有时获得残骸",
+    "target": 5,
+    "effect": "升级",
+    "scope": "hand"
+  },
+  "TRL_065": {
+    "name": "祖尔金",
+    "metric": "spells_played",
+    "label": "施放法术",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "TRL_316": {
+    "name": "加亚莱，龙鹰之神",
+    "metric": "hero_power_damage",
+    "label": "英雄技能伤害",
+    "target": 8,
+    "effect": "召唤拉格纳罗斯",
+    "scope": "game"
+  },
+  "TRL_408": {
+    "name": "墓园恐魔",
+    "metric": "spells_played",
+    "label": "施放法术",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "TRL_537": {
+    "name": "送葬者安德提卡",
+    "metric": "friendly_deaths",
+    "label": "友方亡语随从死亡",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "mechanic": "DEATHRATTLE"
+    }
+  },
+  "TRL_545": {
+    "name": "赞达拉武士",
+    "metric": "healing",
+    "label": "累计治疗",
+    "target": 10,
+    "effect": "获得+4/+4和嘲讽",
+    "scope": "game"
+  },
+  "TSC_017": {
+    "name": "巫婆纳迦",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 1,
+    "effect": "造成3点伤害",
+    "scope": "hand"
+  },
+  "TSC_023": {
+    "name": "倒刺捕网",
+    "metric": "minions_played",
+    "label": "持有时使用纳迦",
+    "target": 1,
+    "effect": "",
+    "scope": "hand",
+    "filter": {
+      "race": "NAGA"
+    }
+  },
+  "TSC_058": {
+    "name": "捕掠",
+    "metric": "minions_played",
+    "label": "持有时使用纳迦",
+    "target": 1,
+    "effect": "",
+    "scope": "hand",
+    "filter": {
+      "race": "NAGA"
+    }
+  },
+  "TSC_061": {
+    "name": "花园惠景",
+    "metric": "spell_mana",
+    "label": "神圣法术耗费",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "school": "HOLY"
+    }
+  },
+  "TSC_064": {
+    "name": "蛇行死鳞纳迦",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 3,
+    "effect": "对所有敌人造成3点伤害",
+    "scope": "hand"
+  },
+  "TSC_071": {
+    "name": "双弓积骇纳迦",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 1,
+    "effect": "你的下一个法术会施放两次",
+    "scope": "hand"
+  },
+  "TSC_087": {
+    "name": "指挥官西瓦拉",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 3,
+    "effect": "将那些法术置回你的手牌",
+    "scope": "hand"
+  },
+  "TSC_212": {
+    "name": "侍女",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 3,
+    "effect": "抽三张牌",
+    "scope": "hand"
+  },
+  "TSC_213": {
+    "name": "女王护卫",
+    "metric": "spells_played",
+    "label": "本回合施法",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "TSC_215": {
+    "name": "毒蛇假发",
+    "metric": "minions_played",
+    "label": "持有时使用纳迦",
+    "target": 1,
+    "effect": "",
+    "scope": "hand",
+    "filter": {
+      "race": "NAGA"
+    }
+  },
+  "TSC_609": {
+    "name": "库斯卡指挥官",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 3,
+    "effect": "召唤本随从的两个复制",
+    "scope": "hand"
+  },
+  "TSC_641": {
+    "name": "艾萨拉女王",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 3,
+    "effect": "选择一项远古圣物",
+    "scope": "hand"
+  },
+  "TSC_643": {
+    "name": "法术卷积者",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 1,
+    "effect": "发现一张法术牌",
+    "scope": "hand"
+  },
+  "TSC_648": {
+    "name": "珊瑚培育师",
+    "metric": "spell_schools",
+    "label": "不同法术派系",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "TSC_651": {
+    "name": "海草卷击",
+    "metric": "minions_played",
+    "label": "持有时使用纳迦",
+    "target": 1,
+    "effect": "",
+    "scope": "hand",
+    "filter": {
+      "race": "NAGA"
+    }
+  },
+  "TSC_658": {
+    "name": "异端纳迦海德拉",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": null,
+    "effect": "",
+    "scope": "hand"
+  },
+  "TSC_826": {
+    "name": "重钳执行者",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 1,
+    "effect": "抽一张纳迦牌",
+    "scope": "hand"
+  },
+  "TSC_828": {
+    "name": "女祭司瓦丽丝琪",
+    "metric": "spells_played",
+    "label": "本回合施法",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "TSC_829": {
+    "name": "纳迦巨人",
+    "metric": "spell_mana",
+    "label": "法术耗费",
+    "target": null,
+    "effect": "每点减1费",
+    "scope": "game"
+  },
+  "TSC_934": {
+    "name": "海盗将领钩牙",
+    "metric": "minions_summoned",
+    "label": "召唤其他海盗",
+    "target": 7,
+    "effect": "劫掠敌人",
+    "scope": "game",
+    "filter": {
+      "race": "PIRATE"
+    }
+  },
+  "TSC_947": {
+    "name": "纳迦的鱼群",
+    "metric": "minions_played",
+    "label": "持有时使用纳迦",
+    "target": 1,
+    "effect": "",
+    "scope": "hand",
+    "filter": {
+      "race": "NAGA"
+    }
+  },
+  "TSC_948": {
+    "name": "艾萨拉的恩赐",
+    "metric": "minions_played",
+    "label": "持有时使用纳迦",
+    "target": 1,
+    "effect": "",
+    "scope": "hand",
+    "filter": {
+      "race": "NAGA"
+    }
+  },
+  "TTN_071": {
+    "name": "西芙",
+    "metric": "spell_schools",
+    "label": "不同法术派系",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "TTN_085": {
+    "name": "诺甘农的智慧",
+    "metric": "spell_schools",
+    "label": "不同法术派系",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "TTN_088": {
+    "name": "牵星短弓",
+    "metric": "native",
+    "label": "当前费用",
+    "target": null,
+    "effect": "",
+    "scope": "entity",
+    "tag": "COST"
+  },
+  "TTN_401": {
+    "name": "星界自动机",
+    "metric": "minions_summoned",
+    "label": "召唤星界自动机",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "name": "星界自动机"
+    }
+  },
+  "TTN_450": {
+    "name": "困苦的克瓦迪尔",
+    "metric": "plagues",
+    "label": "向对手洗入疫病",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "TTN_454": {
+    "name": "殉船",
+    "metric": "plagues",
+    "label": "向对手洗入疫病",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "TTN_455": {
+    "name": "墓地叛徒",
+    "metric": "plagues",
+    "label": "向对手洗入疫病",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "TTN_459": {
+    "name": "链缚守护者",
+    "metric": "plagues",
+    "label": "向对手洗入疫病",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "TTN_462": {
+    "name": "被禁锢的恐魔",
+    "metric": "native",
+    "label": "当前费用",
+    "target": null,
+    "effect": "",
+    "scope": "entity",
+    "tag": "COST"
+  },
+  "TTN_476": {
+    "name": "魔法新发现",
+    "metric": "spell_schools",
+    "label": "不同法术派系",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "TTN_478": {
+    "name": "求知造物",
+    "metric": "spell_schools",
+    "label": "不同法术派系",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "TTN_480": {
+    "name": "元素激励",
+    "metric": "spell_schools",
+    "label": "不同法术派系",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "TTN_731": {
+    "name": "粗心的机械师",
+    "metric": "cards_drawn",
+    "label": "本回合抽牌",
+    "target": 2,
+    "effect": "消灭自身",
+    "scope": "turn",
+    "requires_board": true
+  },
+  "TTN_736": {
+    "name": "兵主之杖",
+    "metric": "plagues",
+    "label": "向对手洗入疫病",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "TTN_831": {
+    "name": "雷电崩鸣",
+    "metric": "spells_played",
+    "label": "本回合自然法术",
+    "target": null,
+    "effect": "",
+    "scope": "turn",
+    "filter": {
+      "school": "NATURE"
+    }
+  },
+  "TTN_841": {
+    "name": "势如破竹",
+    "metric": "cards_drawn",
+    "label": "本回合抽牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "TTN_844": {
+    "name": "阿古尼特魔像",
+    "metric": "cards_drawn",
+    "label": "本回合抽牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "TTN_850": {
+    "name": "海拉",
+    "metric": "plagues",
+    "label": "向对手洗入疫病",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "TTN_856": {
+    "name": "阿米图斯的信徒",
+    "metric": "minions_summoned",
+    "label": "召唤土灵",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "name": "土灵魔像"
+    }
+  },
+  "TTN_900": {
+    "name": "石心之王",
+    "metric": "minions_summoned",
+    "label": "召唤土灵",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "name": "土灵魔像"
+    }
+  },
+  "TTN_954": {
+    "name": "栽培",
+    "metric": "minions_summoned",
+    "label": "召唤树人",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "name": "树人"
+    }
+  },
+  "ULD_131": {
+    "name": "发掘潜力",
+    "metric": "quest",
+    "label": "在有未使用的法力水晶的情况下结束4个回合",
+    "target": 4,
+    "effect": "奥斯里安之泪",
+    "scope": "entity"
+  },
+  "ULD_140": {
+    "name": "最最伟大的考古学",
+    "metric": "quest",
+    "label": "抽20张牌",
+    "target": 20,
+    "effect": "源生魔典",
+    "scope": "entity"
+  },
+  "ULD_155": {
+    "name": "打开宝库",
+    "metric": "quest",
+    "label": "召唤20个随从",
+    "target": 20,
+    "effect": "法老的面盔",
+    "scope": "entity"
+  },
+  "ULD_291": {
+    "name": "腐化水源",
+    "metric": "quest",
+    "label": "使用6张战吼牌",
+    "target": 6,
+    "effect": "维尔纳尔之心",
+    "scope": "entity"
+  },
+  "ULD_326": {
+    "name": "劫掠集市",
+    "metric": "quest",
+    "label": "将4张其他职业的卡牌置入你的手牌",
+    "target": 4,
+    "effect": "远古刀锋",
+    "scope": "entity"
+  },
+  "ULD_431": {
+    "name": "制作木乃伊",
+    "metric": "quest",
+    "label": "使用5张复生随从牌",
+    "target": 5,
+    "effect": "帝王裹布",
+    "scope": "entity"
+  },
+  "ULD_433": {
+    "name": "洗劫天空殿",
+    "metric": "quest",
+    "label": "施放10个法术",
+    "target": 10,
+    "effect": "升格卷轴",
+    "scope": "entity"
+  },
+  "ULD_711": {
+    "name": "侵入系统",
+    "metric": "quest",
+    "label": "用你的英雄攻击5次",
+    "target": 5,
+    "effect": "安拉斐特之核",
+    "scope": "entity"
+  },
+  "ULD_724": {
+    "name": "激活方尖碑",
+    "metric": "quest",
+    "label": "恢复15点生命值",
+    "target": 15,
+    "effect": "方尖碑之眼",
+    "scope": "entity"
+  },
+  "UNG_028": {
+    "name": "打开时空之门",
+    "metric": "quest",
+    "label": "施放8个你的套牌之外的法术",
+    "target": 8,
+    "effect": "时空扭曲",
+    "scope": "entity"
+  },
+  "UNG_061": {
+    "name": "黑曜石碎片",
+    "metric": "native",
+    "label": "当前费用",
+    "target": null,
+    "effect": "",
+    "scope": "entity",
+    "tag": "COST"
+  },
+  "UNG_063": {
+    "name": "食人草",
+    "metric": "cards_played",
+    "label": "本回合出牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "UNG_067": {
+    "name": "探索地下洞穴",
+    "metric": "quest",
+    "label": "使用四张名称相同的随从牌",
+    "target": 4,
+    "effect": "水晶核心",
+    "scope": "entity"
+  },
+  "UNG_116": {
+    "name": "丛林巨兽",
+    "metric": "quest",
+    "label": "召唤4个攻击力大于或等于5的随从",
+    "target": 4,
+    "effect": "班纳布斯",
+    "scope": "entity"
+  },
+  "UNG_829": {
+    "name": "拉卡利献祭",
+    "metric": "quest",
+    "label": "弃掉六张牌",
+    "target": 6,
+    "effect": "虚空传送门",
+    "scope": "entity"
+  },
+  "UNG_920": {
+    "name": "湿地女王",
+    "metric": "quest",
+    "label": "使用七张法力值消耗为（1）的随从牌",
+    "target": 7,
+    "effect": "卡纳莎女王",
+    "scope": "entity"
+  },
+  "UNG_934": {
+    "name": "火羽之心",
+    "metric": "quest",
+    "label": "使用七张具有嘲讽的随从牌",
+    "target": 7,
+    "effect": "萨弗拉斯",
+    "scope": "entity"
+  },
+  "UNG_940": {
+    "name": "唤醒造物者",
+    "metric": "quest",
+    "label": "召唤6个亡语随从",
+    "target": 6,
+    "effect": "希望守护者阿玛拉",
+    "scope": "entity"
+  },
+  "UNG_942": {
+    "name": "鱼人总动员",
+    "metric": "quest",
+    "label": "召唤8个鱼人",
+    "target": 8,
+    "effect": "老鲨嘴",
+    "scope": "entity"
+  },
+  "UNG_954": {
+    "name": "最后的水晶龙",
+    "metric": "quest",
+    "label": "对你的随从施放5个法术",
+    "target": 5,
+    "effect": "嘉沃顿",
+    "scope": "entity"
+  },
+  "VAC_301": {
+    "name": "炫目演出者",
+    "metric": "spell_schools",
+    "label": "不同法术派系",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "VAC_304": {
+    "name": "潮池学徒",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 3,
+    "effect": "从中发现一张",
+    "scope": "hand"
+  },
+  "VAC_308": {
+    "name": "海妖之歌",
+    "metric": "spell_schools",
+    "label": "不同法术派系",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "VAC_439": {
+    "name": "海滨巨人",
+    "metric": "native",
+    "label": "当前费用",
+    "target": null,
+    "effect": "",
+    "scope": "entity",
+    "tag": "COST"
+  },
+  "VAC_442": {
+    "name": "燃灯元素",
+    "metric": "elemental_streak",
+    "label": "连续使用元素回合数",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "VAC_449": {
+    "name": "歌唱明星卡瑞斯",
+    "metric": "spell_schools",
+    "label": "持有时不同派系",
+    "target": 2,
+    "effect": "",
+    "scope": "hand"
+  },
+  "VAC_464t": {
+    "name": "尤朵拉的猎宝之旅",
+    "metric": "quest",
+    "label": "使用3张其他职业的牌",
+    "target": 3,
+    "effect": "发现两件神奇的战利品！",
+    "scope": "entity"
+  },
+  "VAC_464t24": {
+    "name": "亡者之书",
+    "metric": "native",
+    "label": "当前费用",
+    "target": null,
+    "effect": "",
+    "scope": "entity",
+    "tag": "COST"
+  },
+  "VAC_558": {
+    "name": "海上船歌",
+    "metric": "native",
+    "label": "当前费用",
+    "target": null,
+    "effect": "",
+    "scope": "entity",
+    "tag": "COST"
+  },
+  "VAC_945": {
+    "name": "派对策划者沃娜",
+    "metric": "native",
+    "label": "己方回合受到伤害",
+    "target": 8,
+    "effect": "召唤乌洛波斯",
+    "scope": "entity"
+  },
+  "VAN_EX1_613": {
+    "name": "艾德温·范克里夫",
+    "metric": "cards_played",
+    "label": "本回合出牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "WON_003": {
+    "name": "荒野骑士",
+    "metric": "minions_summoned",
+    "label": "召唤野兽",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "race": "BEAST"
+    }
+  },
+  "WON_308": {
+    "name": "暗金教水晶侍女",
+    "metric": "cards_played",
+    "label": "使用奥秘牌",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "mechanic": "SECRET"
+    }
+  },
+  "WW_025": {
+    "name": "艾泽里特巨人",
+    "metric": "elemental_streak",
+    "label": "连续使用元素回合数",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "WW_026": {
+    "name": "灾变飓风斯卡尔",
+    "metric": "elemental_streak",
+    "label": "连续使用元素回合数",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "WW_349": {
+    "name": "荒芜之地乱斗打手",
+    "metric": "excavations",
+    "label": "累计发掘",
+    "target": 2,
+    "effect": "本随从总会赢得胜利",
+    "scope": "game"
+  },
+  "WW_356": {
+    "name": "泥犁耕牛",
+    "metric": "excavations",
+    "label": "累计发掘",
+    "target": 2,
+    "effect": "在本回合中你的下一张牌法力值消耗减少（7）点",
+    "scope": "game"
+  },
+  "WW_373": {
+    "name": "矿坑老板雷斯卡",
+    "metric": "deaths",
+    "label": "双方随从死亡",
+    "target": null,
+    "effect": "每个减1费",
+    "scope": "game"
+  },
+  "WW_387": {
+    "name": "口渴的流浪者",
+    "metric": "cards_played",
+    "label": "使用1费牌",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "cost": 1
+    }
+  },
+  "WW_404": {
+    "name": "绿洲歹徒",
+    "metric": "minions_played",
+    "label": "持有时使用纳迦",
+    "target": 1,
+    "effect": "",
+    "scope": "hand",
+    "filter": {
+      "race": "NAGA"
+    }
+  },
+  "WW_407": {
+    "name": "焦渴的亡命徒",
+    "metric": "spells_played",
+    "label": "持有时施放法术",
+    "target": 1,
+    "effect": "使你的英雄在本回合中获得+3攻击力",
+    "scope": "hand"
+  },
+  "WW_413": {
+    "name": "古董投手",
+    "metric": "excavations",
+    "label": "累计发掘",
+    "target": 2,
+    "effect": "消灭一个敌方随从",
+    "scope": "game"
+  },
+  "WW_424": {
+    "name": "溢流熔岩",
+    "metric": "elemental_streak",
+    "label": "连续使用元素回合数",
+    "target": null,
+    "effect": "",
+    "scope": "game"
+  },
+  "WW_432": {
+    "name": "神圣遗物学会研究员",
+    "metric": "excavations",
+    "label": "累计发掘",
+    "target": 2,
+    "effect": "随机施放两个法师奥秘",
+    "scope": "game"
+  },
+  "WW_437": {
+    "name": "列车司机杰里",
+    "metric": "excavations",
+    "label": "累计发掘",
+    "target": 2,
+    "effect": "召唤六节3/3并具有突袭的矿车",
+    "scope": "game"
+  },
+  "WW_825": {
+    "name": "落日灵龙菲伊",
+    "metric": "minions_summoned",
+    "label": "召唤龙",
+    "target": null,
+    "effect": "",
+    "scope": "game",
+    "filter": {
+      "race": "DRAGON"
+    }
+  },
+  "YOD_017": {
+    "name": "暗影塑形师",
+    "metric": "cards_played",
+    "label": "本回合出牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "YOG_402": {
+    "name": "摧心魔",
+    "metric": "cards_drawn",
+    "label": "本回合抽牌",
+    "target": null,
+    "effect": "",
+    "scope": "turn"
+  },
+  "YOG_411": {
+    "name": "越狱者",
+    "metric": "spells_played",
+    "label": "施放法术",
+    "target": 5,
+    "effect": "对所有敌人造成2点伤害",
+    "scope": "game"
+  },
+  "YOG_518": {
+    "name": "多事的仆从",
+    "metric": "spells_played",
+    "label": "施放法术",
+    "target": 5,
+    "effect": "抽两张牌",
+    "scope": "game"
+  },
+  "YOG_521": {
+    "name": "萨隆铁矿蹒跚者",
+    "metric": "spells_played",
+    "label": "施放法术",
+    "target": 5,
+    "effect": "英雄本回合获得4点攻击力",
+    "scope": "game"
+  },
+  "YOG_528": {
+    "name": "受污染的鞭笞者",
+    "metric": "spells_played",
+    "label": "施放法术",
+    "target": 5,
+    "effect": "复原4个法力水晶",
+    "scope": "game"
+  }
+}

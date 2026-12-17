@@ -1,0 +1,28 @@
+name: 问题反馈
+description: 提交一个可复现的助手问题
+title: "[Bug] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: 助手版本与 Windows 版本
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤
+      description: 请注明普通竞技场或地下竞技场，以及当时所在的界面或回合。
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: 实际现象与预期行为
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 可选证据
+      description: 可附脱敏截图或最短日志片段。请遮盖账号、好友列表、玩家名及本机路径。
