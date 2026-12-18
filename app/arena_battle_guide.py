@@ -106,6 +106,12 @@ def guide_markers(position, plan):
                 return ()
             target = action.get("target_id")
             allowed = row.get("legal_targets")
+            if kind == "location":
+                # A transformed location can reuse the same entity and slot.
+                if action.get("card_id") and action["card_id"] != row.get("card_id"):
+                    return ()
+                if target is not None and allowed is None:
+                    return ()
             if target is not None:
                 if (type(target) is not int or target == entity or target not in areas
                         or (allowed is not None and target not in allowed)):

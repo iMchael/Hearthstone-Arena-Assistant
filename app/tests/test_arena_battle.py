@@ -492,6 +492,83 @@ class BattlePositionTests(unittest.TestCase):
         self.assertFalse(read_power_log(moved, self.session).position["decision_ready"])
         self.assertEqual(snapshot(moved)["own_hand"][0]["zone_position"], 1)
 
+    def test_location_keeps_slot_across_forms_but_not_old_targets_or_activation_state(self):
+        log, _ = position_fixture()
+        log += lines("TAG_CHANGE Entity=19 tag=ZONE value=HAND",
+                     "TAG_CHANGE Entity=19 tag=ZONE_POSITION value=2",
+                     "CHANGE_ENTITY - Updating Entity=19 CardID=TIME_044",
+                     "tag=CARDTYPE value=LOCATION", "tag=COST value=2", "tag=HEALTH value=3")
+
+        def options(card, *targets, zone="PLAY", error="NONE"):
+            source = entity(19, 2, card, zone)
+            return lines("id=42", "option 0 type=END_TURN mainEntity= error=INVALID",
+                         f"option 1 type=POWER mainEntity={source} error={error}",
+                         *(f"target {i} entity={target} error=NONE" for i, target in enumerate(targets)),
+                         stream="GameState.DebugPrintOptions()") + "D next line\n"
+
+        def position():
+            return read_power_log(log, self.session).position
+
+        log += options("TIME_044", zone="HAND")
+        held = next(c for c in position()["own_hand"] if c["entity_id"] == 19)
+        self.assertEqual((held["zone_position"], held["durability"], held["max_durability"]), (2, 3, 3))
+        log += lines("TAG_CHANGE Entity=19 tag=ZONE_POSITION value=0",
+                     "TAG_CHANGE Entity=19 tag=ZONE value=PLAY",
+                     "TAG_CHANGE Entity=19 tag=ZONE_POSITION value=1",
+                     "TAG_CHANGE Entity=10 tag=ZONE_POSITION value=2")
+        ally = entity(10, 2, "MY_MINION", "PLAY")
+        enemy = entity(11, 1, "TAUNT_CARD", "PLAY")
+        log += options("TIME_044", ally)
+        first = position()["own_locations"][0]
+        self.assertEqual((first["durability"], first["ready"], first["legal_targets"]), (3, True, (10,)))
+        for spent, card in enumerate(("TIME_044t1", "TIME_044t2"), start=1):
+            log += lines(f"CHANGE_ENTITY - Updating Entity=19 CardID={card}")
+            # Incremental reads may stop before the replacement's tags arrive.
+            pending = position()
+            self.assertFalse(pending["decision_ready"])
+            self.assertNotIn("legal_targets", pending["own_locations"][0])
+            log += lines("tag=CARDTYPE value=LOCATION", "tag=HEALTH value=3",
+                         "tag=LOCATION_ACTION_COOLDOWN value=1", f"tag=DAMAGE value={spent}",
+                         "tag=EXHAUSTED value=1")
+            log += options(card, error="REQ_NOT_EXHAUSTED_LOCATION")
+            used = position()["own_locations"][0]
+            self.assertEqual((used["card_id"], used["zone_position"], used["max_durability"],
+                              used["durability"], used["location_cooldown"]), (card, 1, 3, 3 - spent, 1))
+            log += lines("TAG_CHANGE Entity=19 tag=LOCATION_ACTION_COOLDOWN value=0")
+            log += options(card, error="REQ_NOT_EXHAUSTED_LOCATION")
+            cooling = position()["own_locations"][0]
+            self.assertEqual((cooling["location_cooldown"], cooling["exhausted"], cooling["ready"]), (0, True, False))
+            log += lines("TAG_CHANGE Entity=19 tag=EXHAUSTED value=0")
+            self.assertFalse(position()["decision_ready"])
+            log += options(card, enemy, ally)
+            active = position()["own_locations"][0]
+            self.assertEqual((active["zone_position"], active["ready"], active["legal_targets"]), (1, True, (11, 10)))
+        log += lines("TAG_CHANGE Entity=19 tag=DAMAGE value=3")
+        self.assertEqual(position()["own_locations"][0]["durability"], 0)
+        log += lines("TAG_CHANGE Entity=19 tag=ZONE_POSITION value=0",
+                     "TAG_CHANGE Entity=19 tag=ZONE value=GRAVEYARD",
+                     "TAG_CHANGE Entity=10 tag=ZONE_POSITION value=1")
+        final = position()
+        self.assertEqual((final["own_locations"], final["own_board_slots"], final["own_board"][0]["zone_position"]),
+                         ([], 1, 1))
+
+    def test_location_can_target_a_hand_entity_even_when_that_card_cannot_be_played(self):
+        start, _ = position_fixture()
+        start += lines("TAG_CHANGE Entity=19 tag=DURABILITY value=3",
+                       "TAG_CHANGE Entity=19 tag=DAMAGE value=1", "TAG_CHANGE Entity=17 tag=ZONE_POSITION value=2")
+        held = entity(17, 2, "MY_SPELL")
+        source = entity(19, 2, "MY_LOCATION", "PLAY")
+        log = start + lines("id=11", "option 0 type=END_TURN mainEntity= error=INVALID",
+                            f"option 1 type=POWER mainEntity={source} error=NONE",
+                            f"target 0 entity={held} error=NONE",
+                            f"target 1 entity={entity(16, 1)} error=REQ_FRIENDLY_TARGET",
+                            f"option 2 type=POWER mainEntity={held} error=REQ_ENOUGH_MANA",
+                            stream="GameState.DebugPrintOptions()") + "D next line\n"
+        pos = read_power_log(log, self.session).position
+        location = pos["own_locations"][0]
+        self.assertEqual((location["durability"], location["ready"], location["legal_targets"]), (2, True, (17,)))
+        self.assertEqual((pos["own_hand"][0]["zone_position"], pos["own_hand"][0]["legal"]), (2, False))
+
     def test_location_slots_and_activation_options_are_separate_from_minion_combat(self):
         start, _ = position_fixture()
         own = entity(19, 2, 'MY_LOCATION', 'PLAY')

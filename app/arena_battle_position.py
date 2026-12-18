@@ -419,6 +419,12 @@ class DecisionPosition:
             self.stable_options = self.has_end_turn or bool(self.options)
             self.current_option = None
 
+    @staticmethod
+    def _durability(stats):
+        maximum = stats.get("DURABILITY", stats.get("HEALTH"))
+        remaining = max(0, maximum - stats.get("DAMAGE", 0)) if maximum is not None else None
+        return remaining, maximum
+
     def card_fields(self, entity_id, entity, *, ready):
         stats = self.cards.get(entity_id, {})
         maximum = stats.get("HEALTH")
@@ -429,9 +435,10 @@ class DecisionPosition:
                   "health": max(0, maximum - stats.get("DAMAGE", 0)) if maximum is not None else None,
                   "max_health": maximum, "legal": option["error"] == "NONE" if option else None}
         fields.update({tag.lower(): bool(stats.get(tag, 0)) for tag in _KEYWORDS})
-        if entity.card_type == "WEAPON":
-            durability = stats.get("DURABILITY", maximum)
-            fields["durability"] = max(0, durability - stats.get("DAMAGE", 0)) if durability is not None else None
+        if entity.card_type in {"WEAPON", "LOCATION"}:
+            fields["durability"], capacity = self._durability(stats)
+            if entity.card_type == "LOCATION":
+                fields["max_durability"] = capacity
         if option:
             fields["play_error"] = option["error"]
             if "targets" in option:
@@ -444,8 +451,7 @@ class DecisionPosition:
         error = option["error"] if option else None
         legal = error == "NONE" if error is not None else None
         exhausted = stats.get("EXHAUSTED")
-        maximum = stats.get("DURABILITY", stats.get("HEALTH"))
-        durability = max(0, maximum - stats.get("DAMAGE", 0)) if maximum is not None else None
+        durability, maximum = self._durability(stats)
         fields = {"entity_id": entity_id, "card_id": entity.card_id or None, "card_type": "LOCATION",
                   "zone_position": entity.zone_position,
                   "durability": durability, "max_durability": maximum, "legal": legal,

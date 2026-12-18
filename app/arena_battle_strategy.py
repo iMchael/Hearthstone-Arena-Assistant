@@ -8,6 +8,7 @@ import re
 from time import perf_counter
 
 from arena_battle_effects import effect_choices, effect_for_option, generated_cards, immediate_effect_text
+from arena_battle_locations import EDGE as _HORIZONS_EDGE, Location, live_locations, location_status, rule_for
 from arena_battle_threat import threat_profile
 
 
@@ -92,9 +93,7 @@ _FRIENDLY_TARGET_ERRORS = {'REQ_MINION_TARGET', 'REQ_FRIENDLY_TARGET', 'REQ_TARG
 _WEAPON_REQUIRED_ERRORS = {'REQ_WEAPON_EQUIPPED', 'REQ_WEAPON'}
 _DEATH_STRIKE_IDS = {'RLK_024', 'CORE_RLK_024'}
 _DOUBLE_DAMAGE_BODIES = {'TIME_060', 'CORE_TIME_060'}
-_HORIZONS_EDGE = 'VAC_425'
 _EDGE_DAMAGE = 3
-_EDGE_DURABILITY = 5
 
 
 def _nat(value):
@@ -445,6 +444,7 @@ class Option:
     weapon: Weapon | None = None
     weapon_overload: int = 0
     play_error: str = ''
+    uses: int | None = None
 
 
 def _card_option(row, index, catalog, seen=()):
@@ -459,9 +459,16 @@ def _card_option(row, index, catalog, seen=()):
     traits = _traits(card)
     effect = visible_card_effect(card) if kind in {'SPELL', 'MINION'} else Effect()
     generated = generated_cards(card_id, catalog) if kind in {'SPELL', 'MINION'} and card_id not in seen else ()
-    if not (kind in {'MINION', 'WEAPON'} or kind == 'SPELL' and (effect.role or generated)
-            or kind == 'LOCATION' and card_id == _HORIZONS_EDGE):
+    if not (kind in {'MINION', 'WEAPON', 'LOCATION'} or kind == 'SPELL' and (effect.role or generated)):
         return None
+    uses = None
+    if kind == 'LOCATION':
+        # Printed health is the charge count, while the weapon durability column is often zero.
+        uses = _nat(row.get('durability'))
+        if uses is None:
+            uses = _number(row, card, 'health') or _nat(card.get('durability')) or None
+        if uses == 0:
+            return None
     templates = tuple(_card_option({'card_id': token}, (*index, ordinal) if isinstance(index, tuple) else (index, ordinal),
                                    catalog, (*seen, card_id)) if len(seen) < 2 else None
                       for ordinal, token in enumerate(generated[:HAND_LIMIT]))
@@ -486,7 +493,7 @@ def _card_option(row, index, catalog, seen=()):
                   row.get('origin'), discount, max(cost, _nat(card.get('cost')) or 7) if card_id == 'END_004' else None,
                   _weapon(row, card) if kind == 'WEAPON' else None,
                   int(overload[1]) if kind == 'WEAPON' and (overload := _OVERLOAD.search((card.get('text') or '').rstrip('。.!'))) else 0,
-                  error)
+                  error, uses)
 
 
 def _options(rows, hero_power, catalog):
@@ -760,32 +767,6 @@ def aoe_impact(position, cards, effect):
 
 
 @dataclass(frozen=True, slots=True)
-class Location:
-    entity: object
-    card_id: str
-    name: str
-    durability: int | None
-    ready: bool
-    reopens_after_death: bool = False
-
-
-def _horizon_locations(rows, catalog):
-    for row in rows:
-        card_id, entity = row.get('card_id'), row.get('entity_id')
-        if card_id != _HORIZONS_EDGE or entity is None:
-            continue
-        durability = _nat(row.get('durability'))
-        if durability == 0:
-            continue
-        ready = row.get('ready') is True or row.get('ready') is None and row.get('legal') is True
-        error = str(row.get('play_error') or '').upper()
-        can_reopen = bool(durability and not ready and (error == 'REQ_NOT_EXHAUSTED_LOCATION' or not error and
-                          (row.get('exhausted') is True or (_nat(row.get('location_cooldown')) or 0) > 0)))
-        name = catalog.get(card_id, {}).get('name') or '大地之末号'
-        yield Location(entity, card_id, name, durability, ready, can_reopen)
-
-
-@dataclass(frozen=True, slots=True)
 class Line:
     mana: int
     hand: tuple
@@ -1033,7 +1014,7 @@ def _location_after_friendly_death(line, own):
     casualties = tuple(unit for unit in line.own if _died_in_projection(unit, own))
     if not casualties:
         return line.locations, line.unresolved_friendly_death
-    opened = tuple(replace(location, ready=True, reopens_after_death=False) if location.reopens_after_death else location
+    opened = tuple(replace(location, ready=True, cooling=False, reopens_after_death=False) if location.reopens_after_death else location
                    for location in line.locations)
     return opened, (line.unresolved_friendly_death or any('DEATHRATTLE' in unit.tags for unit in casualties))
 
@@ -1159,67 +1140,343 @@ def _place_location(line, option):
     if len(line.own) >= BOARD_LIMIT:
         return None
     source = option.entity if option.entity is not None else ('location', option.index)
-    location = Location(source, option.card_id, option.name, _EDGE_DURABILITY, True)
+    rule = rule_for(option.card_id)
+    uses = option.uses or (rule.uses if rule else None)
+    active = bool(rule and rule.role != 'runes')
+    location = Location(source, option.card_id, option.name, uses, active, projected=True)
     own = (*line.own, _location_placeholder(source, option.card_id))
-    active_minions = sum(bool(unit.health) and 'dormant' not in unit.tags for unit in line.own)
-    future = 2.75 + .37 * min(3, active_minions)
-    reason = '占用一个场位，入场后可立即启动。地标最多可启动五次，后续要看冷却和友方随从死亡。'
-    if _early_location_investment(line, line.own_hero):
-        future += 1.20
-        reason += '当前血线有余量，早放有更多回合使用。'
+    safe = not _threat(line.enemy, line.own, line.own_hero)
+    if not rule:
+        # Unmodelled locations may be offered as a fallback without inventing
+        # immediate effects, targets or an automatic activation.
+        if not safe or len(line.own) >= BOARD_LIMIT - 1 or not uses:
+            return None
+        future = .35
+        reason = f'有余费可提前布置，预计可用 {uses} 次。具体效果请核对牌面。'
+    else:
+        # Credit only discounted, later charges here. The first activation
+        # competes in the same turn search as spells, minions and attacks.
+        rate = .60 if _outmatched(line.own, line.enemy) else 1.0
+        # Most locations skip our next turn. Discount each future use by
+        # two turns and stop counting distant charges once their value caps.
+        future = min(3.25, sum(2.0 * .78 ** (2 * i) for i in range(1, min(uses, 8)))) * rate if safe else 0
+        if len(own) >= BOARD_LIMIT - 1:
+            future *= .45
+        if rule.role == 'edge':
+            active_minions = sum(bool(unit.health) and 'dormant' not in unit.tags for unit in line.own)
+            future = 2.75 + .37 * min(3, active_minions)
+            if _early_location_investment(line, line.own_hero):
+                future += 1.20
+        reason = f'{rule.description}。可用 {uses} 次，占 1 个场位。'
     staged = _played(line, option, own=own, value=future, reason=reason)
     return replace(staged, locations=(*staged.locations, location))
 
 
+def _location_targets(location, units):
+    for unit in units:
+        if (unit.entity is None or unit.health in (None, 0) or unit.attack is None
+                or unit.tags.intersection({'dormant', 'immune'})):
+            continue
+        if location.targets is not None and unit.entity not in location.targets:
+            continue
+        # A newly played location has no packet yet. Existing locations
+        # with no listed targets cannot be presumed to target every minion.
+        if location.targets is not None or location.projected:
+            yield unit
+
+
+def _location_summon(line, location, attack, health, name, tags=(), *, count=1, target=None, armor=0):
+    slots = min(count, BOARD_LIMIT - len(line.own))
+    if slots <= 0:
+        return
+    tags = frozenset(tags) | {'projected'}
+    instant = bool(tags & {'charge', 'rush'})
+    bodies = tuple(Unit(('location', location.entity, n), None, name, attack, health, 0, tags,
+                        attacks=int(instant), rush_only='rush' in tags, max_health=health) for n in range(slots))
+    value = _standing_value(bodies[0], len(line.enemy))
+    value += sum(data[0] for key, data in _MINION_KEYWORD_VALUE.items() if key.lower() in tags)
+    value = slots * value + (0 if _ghoul_enemies(line.own) else 3.4)
+    hero = line.own_hero
+    if armor:
+        hero = replace(hero, armor=hero.armor - armor)
+        value -= armor * (1.5 if _threat(line.enemy, line.own, hero) else .65)
+    if 'taunt' in tags and _outmatched(line.own, line.enemy):
+        value += min(3, health * .65)
+    if 'cant_attack' in tags:
+        value -= attack * .85
+    reason = (f'消耗 {armor} 点护甲，' if armor else '') + f'召唤 {slots} 个 {attack}/{health} {name}。'
+    if 'cant_attack' not in tags:
+        reason += f'增加 {slots * attack} 点场攻。'
+    yield AbilityResult((*line.own, *bodies), line.enemy, hero, line.enemy_hero, value, reason, target)
+
+
+def _location_buffs(line, location):
+    role = location.rule.role
+    for unit in _location_targets(location, line.own):
+        if role == 'giant':
+            yield from _location_summon(line, location, unit.attack, unit.health, '突袭巨人', ('rush',), target=unit)
+            continue
+        if role == 'wall':
+            yield from _location_summon(line, location, unit.attack, unit.health + 3, '嘲讽复制体',
+                                        ('taunt', 'cant_attack'), target=unit)
+            continue
+        attack, health = (1 if role == 'library' else 2), (0 if role == 'kennels' else 1)
+        grants = set()
+        reason = f'使{unit.name}获得 +{attack}/+{health}。'
+        if role == 'library':
+            reason = '按基础 +1/+1 估算，额外的小鬼增益待结算。'
+        elif role == 'kennels':
+            reason = '增加 2 点攻击力，野兽额外获得突袭。'
+        if location.card_id in {'TIME_044t1', 'TIME_044t2'}:
+            grants.add('DEATHRATTLE')
+            reason += '亡语可打脸 2 点，未计入当前斩杀。'
+        if location.card_id == 'TIME_044t2' and 'divine_shield' not in unit.tags:
+            grants.add('divine_shield')
+            reason += '获得圣盾。'
+        boosted = replace(unit, attack=unit.attack + attack, health=unit.health + health, tags=unit.tags | grants,
+                          max_health=unit.max_health + health if unit.max_health is not None else None)
+        value = _standing_value(boosted, len(line.enemy)) - _standing_value(unit, len(line.enemy))
+        if unit.attacks and 'frozen' not in unit.tags:
+            value += attack * unit.attacks * .92
+            reason += '先强化再攻击。'
+        else:
+            value *= .8
+        if 'divine_shield' in grants:
+            value += 2.1 + .24 * unit.attack
+        if 'DEATHRATTLE' in grants:
+            value += 1.1
+        yield AbilityResult(_remaining(line.own, boosted), line.enemy, line.own_hero, line.enemy_hero,
+                            value, reason, unit)
+
+
+def _silvermoon(line, location):
+    victims = _ghoul_enemies(line.enemy)
+    if not victims or any(unit.health is None for unit in victims):
+        return
+    if location.card_id == 'TIME_810t2':
+        low = min(unit.health for unit in victims)
+        victims = tuple(unit for unit in victims if unit.health == low)
+    options = []
+    for unit in victims:
+        hit = _reborn(unit, _hurt(unit, 5))
+        overflow = 0
+        if location.card_id != 'TIME_810' and not unit.tags.intersection({'divine_shield', 'immune'}):
+            overflow = max(0, 5 - unit.health - unit.armor)
+        hero = _hurt(line.enemy_hero, overflow)
+        damage = (_effective_health(line.enemy_hero) or 0) - (_effective_health(hero) or 0)
+        value = _removed_value(unit) + 2 if not hit.health else 1.5 if hit != unit else 0
+        value += damage * 1.2
+        reason = f'对{unit.name}造成 5 点伤害。' + (f'溢出伤害打脸 {damage} 点。' if damage else '')
+        options.append(AbilityResult(line.own, _remaining(line.enemy, hit), line.own_hero, hero, value, reason,
+                                     estimated_enemy_reduction=0 if hit.health else unit.attack or 0,
+                                     projected_damage=damage))
+    if len(options) == 1 and not _ghoul_uncertainty(line):
+        yield replace(options[0], estimated_enemy_reduction=0)
+    else:
+        n = len(options)
+        yield AbilityResult(line.own, line.enemy, line.own_hero, line.enemy_hero,
+                            sum(item.value for item in options) / n,
+                            location.rule.description + '，命中后重新规划。', random_pending=True,
+                            estimated_enemy_reduction=sum(item.estimated_enemy_reduction for item in options) / n,
+                            estimated_hero_damage=sum(item.projected_damage for item in options) / n)
+
+
+def _location_impact(line, location, hero):
+    role = location.rule.role
+    if role in {'buff', 'buff_draw', 'library', 'kennels', 'giant', 'wall'}:
+        yield from _location_buffs(line, location)
+    elif role == 'forge':
+        armor = 3 if hero.armor >= 3 else 0
+        yield from _location_summon(line, location, 3 + armor, 3 + armor, '嘲讽魔像', ('taunt',), armor=armor)
+    elif role == 'pirates':
+        yield from _location_summon(line, location, 1, 1, '冲锋海盗', ('charge',), count=2)
+    elif role == 'ghost':
+        size = 1 + max(0, line.played - int(location.projected and not line.forecasting))
+        yield from _location_summon(line, location, size, size, '幽灵')
+    elif role in {'rat', 'starport'}:
+        if role == 'rat':
+            yield from _location_summon(line, location, 2, 1, '亡语抽牌的老鼠', ('DEATHRATTLE',))
+        else:
+            yield from _location_summon(line, location, 2, 1, '星舰组件')
+    elif role in {'dragon', 'karazhan', 'runes'}:
+        count = min(2 if role == 'karazhan' else 1, BOARD_LIMIT - len(line.own))
+        if count > 0:
+            value = (15 if role == 'karazhan' else 10.5) * count
+            yield AbilityResult(line.own, line.enemy, hero, line.enemy_hero, value,
+                                location.rule.description + '，身材和场攻待结算。', random_pending=True)
+    elif role == 'silvermoon':
+        yield from _silvermoon(line, location)
+    elif role in {'edge', 'volcano'}:
+        uncertain = (_ghoul_uncertainty(line) or line.unresolved_friendly_death or line.enemy_hero.health is None)
+        impact = _random_damage(line, hero, _EDGE_DAMAGE, uncertain=bool(uncertain))
+        if role == 'volcano':
+            impact = replace(impact, reason=impact.reason + '未计入火焰法术的额外伤害。')
+        yield impact
+    elif role in {'ping', 'hit'}:
+        amount = 1 if role == 'ping' else 4
+        if location.targets is None and not location.projected:
+            return
+        yield from _damage_enemy_minions(line, hero, Effect('damage', amount), targets=location.targets)
+        face = line.enemy_hero
+        if (face.entity is not None and _damageable(face) and face.health
+                and (location.targets is None or face.entity in location.targets)):
+            hit = _hurt(face, amount)
+            if hit != face:
+                yield AbilityResult(line.own, line.enemy, hero, hit, amount * 1.2,
+                                    f'对敌方英雄造成 {amount} 点伤害。', face)
+    elif role == 'sweep':
+        foe = _sweep(line.enemy, Effect('damage', 1))
+        face = _hurt(line.enemy_hero, 1)
+        value = (sum(_removed_value(u) for u in foe.removed) + 1.7 * foe.shields + 1.6 * foe.reborn_used
+                 + .5 * foe.health_lost + float(face != line.enemy_hero))
+        reason = f'对所有敌人造成 1 点伤害，预计消灭 {len(foe.removed)} 个随从。'
+        yield AbilityResult(line.own, foe.survivors, hero, face, value, reason)
+    elif role == 'freeze':
+        for victim in _location_targets(location, line.enemy):
+            if not _damageable(victim) or 'frozen' in victim.tags:
+                continue
+            frozen = replace(victim, tags=victim.tags | {'frozen'})
+            value = .8 * victim.attack + .4
+            body = next(_location_summon(line, location, 2, 2, '不稳定的骷髅', ('DEATHRATTLE',)), None)
+            reason = f'冻结{victim.name}，阻止其下回合攻击。'
+            yield AbilityResult(body.own if body else line.own, _remaining(line.enemy, frozen), hero, line.enemy_hero,
+                                value + (body.value if body else 0), reason + (body.reason if body else ''), victim)
+    elif role == 'set_stats':
+        for unit in _location_targets(location, (*line.own, *line.enemy)):
+            ally = unit in line.own
+            if not ally and not _damageable(unit):
+                continue
+            change = replace(unit, attack=3, health=3, max_health=3)
+            value = (_standing_value(change, 0) - _standing_value(unit, 0)) * (1 if ally else -1)
+            if value > 0:
+                yield AbilityResult(_remaining(line.own, change) if ally else line.own,
+                                    line.enemy if ally else _remaining(line.enemy, change), hero, line.enemy_hero,
+                                    value, f'把{unit.name}的身材改为 3/3。', unit)
+    elif role == 'destroy':
+        for target in _location_targets(location, (*line.own, *line.enemy)):
+            if target in line.enemy and not _damageable(target):
+                continue
+            def cleared(board):
+                victims = [u for u in board if u.attack is not None and u.attack < target.attack
+                           and not u.tags.intersection({'immune', 'dormant'})]
+                kept = tuple(_reborn(u, replace(u, health=0)) if u in victims else u for u in board)
+                return tuple(u for u in kept if u.health != 0), sum(_removed_value(u) for u in victims if 'reborn' not in u.tags)
+            own, loss = cleared(line.own)
+            enemy, gain = cleared(line.enemy)
+            yield AbilityResult(own, enemy, hero, line.enemy_hero, gain - loss,
+                                f'消灭双方攻击力低于 {target.attack} 的随从。', target)
+    elif role == 'heal' and not _healing_converted(line.own):
+        healed, hp = _restore(hero, 3)
+        own = tuple(_restore(unit, 3)[0] if 'dormant' not in unit.tags else unit for unit in line.own)
+        total = hp + sum((a.health or 0) - (b.health or 0) for a, b in zip(own, line.own))
+        if total:
+            yield AbilityResult(own, line.enemy, healed, line.enemy_hero, total + (hp if (hero.health or 0) < 10 else 0),
+                                f'预计为友方角色恢复共 {total} 点生命值。')
+    elif role in {'draw', 'discover'}:
+        if line.hand_count < HAND_LIMIT and (role != 'draw' or line.deck_count != 0):
+            yield AbilityResult(line.own, line.enemy, hero, line.enemy_hero, 0, location.rule.description + '。')
+    elif role == 'hand_buff':
+        for card in line.hand:
+            if card.kind == 'MINION' and card.entity is not None and (
+                    location.projected or card.entity in (location.targets or ())):
+                yield AbilityResult(line.own, line.enemy, hero, line.enemy_hero,
+                                    4.1 if card.cost <= line.mana else 2.2, '手牌随从获得 +2/+2。', card)
+
+
 def _location_lines(line, own_hero):
     for location in line.locations:
-        if not location.ready:
+        if not location.ready or not location.rule:
             continue
-        uncertain = (_ghoul_uncertainty(line) or line.unresolved_friendly_death or line.enemy_hero.health is None)
-        impact = _random_damage(line, own_hero, _EDGE_DAMAGE, uncertain=bool(uncertain))
-        shield = 'divine_shield' in line.enemy_hero.tags and 'divine_shield' not in impact.enemy_hero.tags
-        opportunity_cost = .45 + (.45 if location.durability == 1 else 0.0)
-        score = .85 * impact.value + (.65 if shield else 0.0) - opportunity_cost
-        if score <= 0 and not shield:
-            continue
-        remaining = location.durability - 1 if location.durability is not None else None
-        standby = replace(location, durability=remaining, ready=False, reopens_after_death=bool(remaining))
-        locations = tuple(standby if row.entity == location.entity else row for row in line.locations
-                          if row.entity != location.entity or remaining != 0)
-        own = tuple(unit for unit in impact.own if unit.entity != location.entity) if remaining == 0 else impact.own
-        reason = ('敌方英雄的圣盾会先抵挡一次分摊伤害。' if shield else '') + impact.reason
-        if remaining:
-            reason += f'启动后剩 {remaining} 次耐久，友方随从死亡可重新开启。'
-        elif remaining == 0:
-            reason += '最后一次启动后腾出一个场位。'
-        source = location.entity if not isinstance(location.entity, tuple) else None
-        action = _action('location', f'启动{location.name}', reason, card_id=location.card_id, source=source, mana=0)
-        action['location'] = True
-        action['location_damage'] = round(impact.projected_damage, 1)
-        if remaining is not None:
-            action['durability_remaining'] = remaining
-        updated = _update_projection(line, replace(impact, own=own))
-        yield replace(updated, actions=(*line.actions, action), locations=locations, score=line.score + score)
+        role = location.rule.role
+        for impact in _location_impact(line, location, own_hero):
+            reason = impact.reason
+            value = impact.value
+            drawn = 0
+            if role in {'draw', 'buff_draw', 'discover'}:
+                if line.hand_count >= HAND_LIMIT or role != 'discover' and line.deck_count == 0:
+                    continue
+                drawn = 1
+                value += CARD_VALUE if line.hand_count < 5 else 2.25
+                if role == 'buff_draw':
+                    reason += '再抽 1 张牌。'
+            if role == 'edge':
+                shield = 'divine_shield' in line.enemy_hero.tags and 'divine_shield' not in impact.enemy_hero.tags
+                value = .85 * value + (.65 if shield else 0) - .45 - (.45 if location.durability == 1 else 0)
+                if value <= 0 and not shield:
+                    continue
+            elif value <= 0 and not (role == 'sweep' and location.durability == 1):
+                continue
+            after = location.spent()
+            own = impact.own
+            if after.durability == 0:
+                own = tuple(unit for unit in own if unit.entity != location.entity)
+                reason += '最后一次启动。'
+                if role == 'sweep' and len(own) < BOARD_LIMIT:
+                    body = Unit(('beast', location.entity), None, '雷兽', 8, 8, 0, frozenset({'rush', 'projected'}),
+                                attacks=1, rush_only=True, max_health=8)
+                    own = (*own, body)
+                    value += _standing_value(body, len(impact.enemy)) + 1.3
+                    reason += '召唤 8/8 突袭雷兽。'
+            elif after.durability is not None:
+                reason += f'用后余 {after.durability} 次。'
+            if after.reopens_after_death:
+                reason += '友方随从死亡后可重新开启。'
+            elif after.durability and location.card_id.startswith('TIME_'):
+                reason += '通常隔一个己方回合再开。'
+            target = impact.target
+            label = f'启动{location.name}' + (f' → {target.name}' if target else '')
+            action = _action('location', label, reason, card_id=location.card_id,
+                             source=None if isinstance(location.entity, tuple) else location.entity,
+                             target=target.entity if target else None, mana=0)
+            action['location'] = True
+            if role == 'edge':
+                action['location_damage'] = round(impact.projected_damage, 1)
+            if after.durability is not None:
+                action['durability_remaining'] = after.durability
+            if drawn:
+                action['cards_gained'] = drawn
+            updated = _update_projection(line, impact)
+            locations, friendly_death = _location_after_friendly_death(line, own)
+            locations = tuple(after if row.entity == location.entity else row for row in locations
+                              if row.entity != location.entity or after.durability != 0)
+            hand = line.hand
+            if role == 'hand_buff':
+                hand = tuple(replace(card, attack=card.attack + 2, health=card.health + 2)
+                             if card.entity == target.entity else card for card in hand)
+            deck = line.deck_count
+            if deck is not None and role != 'discover':
+                deck -= drawn
+            yield replace(updated, actions=(*line.actions, action), own=own, locations=locations,
+                          score=line.score + value, hand=hand, hand_count=line.hand_count + drawn,
+                          resources=line.resources + drawn, deck_count=deck,
+                          unresolved_friendly_death=friendly_death,
+                          unresolved_enemy_death=line.unresolved_enemy_death or _unresolved_death(line.enemy, impact.enemy))
 
 
 def _location_alternative(initial, actions):
     if (any(action.get('location') for action in actions) or _ghoul_uncertainty(initial)
             or not _early_location_investment(initial, initial.own_hero)):
         return None
-    option = next((option for option in initial.hand if option.kind == 'LOCATION' and option.usable and option.entity is not None
-                   and option.cost <= initial.mana), None)
-    if option is None or not (deployed := _place_location(initial, option)):
+    candidates = []
+    for option in initial.hand:
+        if (option.kind != 'LOCATION' or not option.usable or option.entity is None or option.cost > initial.mana
+                or not (deployed := _place_location(initial, option))):
+            continue
+        plan = max((update for update in _location_lines(deployed, initial.own_hero)
+                    if update.actions[-1].get('source_entity_id') == option.entity),
+                   key=lambda line: line.score, default=deployed)
+        candidates.append((option, plan))
+    if not candidates:
         return None
-    plan = next((update for update in _location_lines(deployed, initial.own_hero)
-                 if update.actions[-1].get('source_entity_id') == option.entity), None)
-    if plan is None:
-        return None
+    option, plan = max(candidates, key=lambda pair: pair[1].score)
     use = plan.actions[-1]
-    summary = f'当前血线有余量，可以先打出并启动{option.name}，结算后继续规划。'
-    if any(unit.health and unit.health + unit.armor > _EDGE_DAMAGE * _damage_multiplier(unit)
-           for unit in _ghoul_enemies(initial.enemy)):
-        summary += '单次伤害无法消灭当前高血量随从。'
-    return {'summary': summary, 'actions': list(plan.actions), 'damage_now': use['location_damage'],
+    summary = f'若想保留后续收益，可先布置{option.name}。'
+    if option.card_id == _HORIZONS_EDGE and use['kind'] == 'location':
+        summary = f'当前血线有余量，可以先打出并启动{option.name}，结算后继续规划。'
+        if any(unit.health and unit.health + unit.armor > _EDGE_DAMAGE * _damage_multiplier(unit)
+               for unit in _ghoul_enemies(initial.enemy)):
+            summary += '单次伤害无法消灭当前高血量随从。'
+    return {'summary': summary, 'actions': list(plan.actions), 'damage_now': use.get('location_damage'),
             'charges_remaining': use.get('durability_remaining'), 'estimated': plan.random_pending}
 
 
@@ -2375,7 +2632,8 @@ def _setup_attack_lines(line, hero):
     slot_needed = len(line.own) == BOARD_LIMIT and any(option.kind in {'MINION', 'LOCATION'} or
                       option.effect.role in {'summon', 'summon_attack'} for option in later)
     location_reopen = any(location.reopens_after_death for location in line.locations)
-    location_ready = any(location.ready for location in line.locations) or any(option.kind == 'LOCATION' for option in later)
+    location_ready = (any(location.ready and location.card_id == _HORIZONS_EDGE for location in line.locations)
+                      or any(option.card_id == _HORIZONS_EDGE for option in later))
     night = any(option.effect.role == 'summon_attack' for option in later)
     targets = _ghoul_enemies(line.enemy) if (night or location_ready) and not _ghoul_uncertainty(line) else ()
     last_enemy = (targets[0] if len(targets) == 1 and _effective_health(line.enemy_hero) is not None and
@@ -2562,7 +2820,8 @@ def _forecast(line, next_mana, power, catalog, deadline):
                      hand_count=min(HAND_LIMIT, line.hand_count + draw), deck_count=line.deck_count - draw if draw else line.deck_count,
                      mana_cap=next_mana, opponent_secret_count=line.opponent_secret_count,
                      excavate_tier=line.excavate_tier, excavate_max_tier=line.excavate_max_tier,
-                     locations=line.locations, ghoul_conditions_known=line.ghoul_conditions_known, forecasting=True)
+                     locations=tuple(replace(loc, projected=False) for loc in line.locations),
+                     ghoul_conditions_known=line.ghoul_conditions_known, forecasting=True)
     chosen, combat, timed_out = _searched(projected, hero, next_mana, None, min(deadline, perf_counter() + .040))
     # Prefer actionable card sequencing and consequential exchanges over routine face attacks.
     combat_steps = tuple(action for action in combat.actions if combat.lethal or not chosen.actions
@@ -2589,6 +2848,11 @@ def _searched(initial, own_hero, original_mana, next_mana, deadline):
     danger = _threat(initial.enemy, initial.own, own_hero)
     behind = _outmatched(initial.own, initial.enemy)
     existing = frozenset(unit.entity for unit in initial.own)
+    # The location keeps its future uses on the board. The usual bonus for
+    # saving a minion must not make a weak, equally priced investment win
+    # simply because the minion is still in hand after paying for it.
+    location_costs = {card.cost for card in initial.hand if card.kind == 'LOCATION' and card.usable
+                      and card.cost <= original_mana and card.card_id != _HORIZONS_EDGE}
 
     def value(line):
         own_after = line.own
@@ -2606,6 +2870,7 @@ def _searched(initial, own_hero, original_mana, next_mana, deadline):
         if key not in future_cache:
             future_cache[key] = max((weight + .45 * option.cost for option in line.hand
                                      if option.kind != 'POWER' and available_next is not None
+                                     and not (option.kind in {'MINION', 'LOCATION'} and option.cost in location_costs)
                                      and (option.next_cost if option.next_cost is not None else option.cost) <= available_next
                                      and (weight := _future_weight(option, slots)) > 0), default=0.0)
         future = future_cache[key]
@@ -2704,9 +2969,13 @@ def _plan_benefits(initial, end, combat, own_hero, metrics):
     weapon_hits = [action['weapon_damage'] for action in (*end.actions, *combat.actions) if 'weapon_damage' in action]
     used_weapon = own_hero.weapon or combat.own_hero.weapon or weapon_hits or any(
         action.get('equipment') for action in end.actions)
-    location_used = initial.locations or end.locations or any(action.get('location') for action in end.actions)
-    charges = (sum(location.durability for location in end.locations) if location_used and
-               all(location.durability is not None for location in end.locations) else None)
+    location_used = bool(initial.locations or end.locations or any(action.get('location') for action in end.actions))
+    edges = tuple(loc for loc in end.locations if loc.card_id == _HORIZONS_EDGE)
+    edge_used = bool(edges or any('location_damage' in act for act in end.actions))
+    edge_charges = (sum(loc.durability for loc in edges) if edge_used and
+                    all(loc.durability is not None for loc in edges) else None)
+    charges = (sum(loc.durability for loc in end.locations) if location_used and
+               all(loc.durability is not None for loc in end.locations) else None)
     return {'own_attack_delta': (round(own_after - own_before + end.estimated_own_attack, 1)
                                  if own_before is not None and own_after is not None else None),
             'enemy_attack_reduced': (round(max(0, enemy_before - enemy_after + end.estimated_enemy_reduction), 1)
@@ -2718,9 +2987,9 @@ def _plan_benefits(initial, end, combat, own_hero, metrics):
                        if not end.heal_pending and health is not None and own_hero.health is not None else None),
             'weapon_damage_now': sum(weapon_hits) if used_weapon else None,
             'location_damage_now': round(sum(action.get('location_damage', 0) for action in end.actions), 1)
-            if location_used else None,
-            'location_charges_remaining': charges,
-            'location_damage_remaining': charges * _EDGE_DAMAGE if charges is not None else None,
+            if edge_used else None,
+            'location_charges_remaining': charges, 'edge_charges_remaining': edge_charges,
+            'location_damage_remaining': edge_charges * _EDGE_DAMAGE if edge_charges is not None else None,
             'weapon_damage_next': _next_weapon_damage(combat.own_hero) if used_weapon and not combat.lethal else None,
             'estimated': end.random_pending or end.heal_pending}
 
@@ -2929,7 +3198,7 @@ def recommend_turn(position, cards, *, budget_seconds=.35):
                    excavate_tier=_nat(position.get('own_excavate_tier')),
                    excavate_max_tier=_nat(position.get('own_excavate_max_tier')),
                    pending_fissure_hits=_pending_fissure_hits(position) if position.get('own_turn') is True else 0,
-                   locations=tuple(_horizon_locations(location_rows, catalog)))
+                   locations=tuple(live_locations(location_rows, catalog)))
     end = initial
     combat = CombatResult((), False, own, enemy, own_hero, enemy_hero)
     timed_out, status, choice_rows = False, 'waiting', None
@@ -3038,6 +3307,8 @@ def recommend_turn(position, cards, *, budget_seconds=.35):
     if status == 'ready' and not (combat.lethal or timed_out) and mana is not None:
         if alternate := _location_alternative(initial, actions):
             result['location_alternative'] = alternate
+    if status == 'ready' and not combat.lethal and end.locations:
+        result['location_status'] = tuple(location_status(end.locations))
     result['elapsed_ms'] = round((perf_counter() - start) * 1000, 2)
     return result
 

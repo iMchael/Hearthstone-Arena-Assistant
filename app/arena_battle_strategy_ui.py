@@ -113,7 +113,7 @@ def _weapon_damage_text(values, *, show_next):
 def _location_damage_text(values):
     current = values.get("location_damage_now")
     remaining = values.get("location_damage_remaining")
-    charges = values.get("location_charges_remaining")
+    charges = values.get("edge_charges_remaining", values.get("location_charges_remaining"))
     parts = ["地标伤害"]
     if type(current) in (int, float) and math.isfinite(current) and current > 0:
         parts.append(f"本回合随机分摊 {current:g} 点")
@@ -306,7 +306,7 @@ class BattleStrategyPanel:
                 row=row, column=0, columnspan=3, sticky="ew", padx=5, pady=(0, 4))
 
     def _section(self, title, summary, rows, *, current, strategy_cue=None, markers=(), preferred=None,
-                 benefits=(), estimated=False, damage_details=()):
+                 benefits=(), estimated=False, damage_details=(), location_status=()):
         surface = PANEL if current else BASE
         section = glass_frame(self.body, bg=surface, edge=HAIRLINE)
         section.pack(fill="x", pady=(0, 6))
@@ -336,6 +336,14 @@ class BattleStrategyPanel:
             self._paragraph(detail, label, bg=surface, fg=TEXT, size=11, bold=True, padding=52).pack(fill="x")
             if reason:
                 self._paragraph(detail, reason, bg=surface, size=9, padding=52).pack(fill="x", pady=(1, 0))
+        if location_status:
+            strip = glass_frame(section, bg=BASE, edge=HAIRLINE)
+            strip.pack(fill="x", padx=8, pady=(1, 6))
+            self._label(strip, "按建议行动后的地标" if rows else "场上地标", bg=BASE, fg=MUTED, size=8).pack(
+                anchor="w", padx=6, pady=(3, 1))
+            for line in location_status:
+                self._paragraph(strip, line, bg=BASE, fg=ACCENT, size=9, padding=40).pack(
+                    fill="x", padx=5, pady=(0, 4))
 
     @staticmethod
     def _lines(rows, *, show_cost=False):
@@ -550,8 +558,10 @@ class BattleStrategyPanel:
         if not next_summary and not next_turn:
             next_summary = "暂无可确定的下回合行动。" if recommendation is not None else "等待当前局面同步后规划。"
         show_next = not finished and not prompt and not plan.get("lethal")
-        alternative = (plan.get("location_alternative") or {}
-                       if show_next and own_turn is True and plan.get("status") == "ready" else {})
+        show_locations = (show_next and own_turn is True and plan.get("status") == "ready"
+                          and observed.get("decision_ready") is not False)
+        location_status = tuple(plan.get("location_status") or ()) if show_locations else ()
+        alternative = (plan.get("location_alternative") or {}) if show_locations else {}
         alternative_actions = self._lines(alternative.get("actions"))
         alternative_summary = alternative.get("summary")
         benefit_values = plan.get("benefits") or {}
@@ -567,7 +577,7 @@ class BattleStrategyPanel:
                                                 _location_damage_text(benefit_values))))
         title = "对局结算" if finished else prompt[1] if prompt else "当前回合"
         key = (title, strategy_cue, summary, current, markers, preferred, continuation, benefits, estimated, damage_details,
-               alternative_summary, alternative_actions, show_next, next_summary, next_cue, next_turn)
+               location_status, alternative_summary, alternative_actions, show_next, next_summary, next_cue, next_turn)
         if key == self._content_key:
             return
         self._content_key = key
@@ -576,7 +586,7 @@ class BattleStrategyPanel:
             child.destroy()
         self._section(title, summary, current, current=True, strategy_cue=strategy_cue,
                       markers=markers, preferred=preferred, benefits=benefits, estimated=estimated,
-                      damage_details=damage_details)
+                      damage_details=damage_details, location_status=location_status)
         if continuation:
             self._section("选择后可继续", None, continuation, current=False)
         if alternative_actions:

@@ -318,6 +318,56 @@ class BattleStrategyPanelTests(unittest.TestCase):
                 self.panel.update({**POSITION, **unavailable}, plan)
                 self.assertFalse(any("武器伤害" in text for text in body_text(self.panel.body)))
 
+    def test_location_status_follows_actions_and_keeps_damage_and_next_plan_separate(self):
+        statuses = ("现在的诺莫瑞根 · 余 2 次 · 冷却中", "星界之泉 · 余 1 次 · 本回合可用")
+        action = {"kind": "location", "label": "启动过去的诺莫瑞根 → 激流元素", "reason": "使激流元素获得 +2/+1。"}
+        benefits = {"own_attack_delta": 2, "location_damage_now": 3,
+                    "location_charges_remaining": 4, "location_damage_remaining": 12}
+        plan = {**PLAN, "status": "ready", "actions": [action, {"label": "启动大地之末号"}],
+                "location_status": statuses, "benefits": benefits}
+        self.panel.update(POSITION, plan)
+        rendered = body_text(self.panel.body)
+        route = ("+2", "地标伤害 · 本回合随机分摊 3 点 · 余 4 次，最多 12 点", action["label"], action["reason"],
+                 "启动大地之末号", "按建议行动后的地标", *statuses, "下回合计划", "打出长眠哨兵")
+        self.assertEqual([rendered.index(line) for line in route], sorted(rendered.index(line) for line in route))
+        for line in statuses:
+            [label] = [widget for widget, _ in self.panel._wraps if widget.cget("text") == line]
+            self.assertLessEqual(int(label.cget("wraplength")), self.panel._body_width - 36)
+
+    def test_location_status_refreshes_without_an_action_or_benefits(self):
+        ready = "星界之泉 · 余 2 次 · 本回合可用"
+        cooling = "星界之泉 · 余 1 次 · 冷却中"
+        plan = {"status": "ready", "summary": "暂时保留地标。", "actions": []}
+        self.panel.update(POSITION, {**plan, "location_status": (ready,)})
+        self.assertIn(ready, body_text(self.panel.body))
+        self.panel.update(POSITION, {**plan, "location_status": (cooling,)})
+        rendered = body_text(self.panel.body)
+        self.assertIn("场上地标", rendered)
+        self.assertIn(cooling, rendered)
+        self.assertNotIn(ready, rendered)
+        self.assertNotIn("预计路线收益", rendered)
+        self.panel.update(POSITION, plan)
+        self.assertNotIn("场上地标", body_text(self.panel.body))
+
+    def test_non_damage_location_alternative_and_status_only_show_during_normal_play(self):
+        status = "树篱迷宫 · 余 1 次 · 冷却中"
+        alternate = {"summary": "先布置地标，保留补牌机会。",
+                     "actions": [{"label": "打出星界之泉", "reason": "后续可启动抽牌。"}]}
+        plan = {**PLAN, "status": "ready", "location_status": (status,), "location_alternative": alternate}
+        self.panel.update(POSITION, plan)
+        rendered = body_text(self.panel.body)
+        for line in (status, "地标备选", alternate["summary"], "打出星界之泉", "后续可启动抽牌。"):
+            self.assertIn(line, rendered)
+        self.assertFalse(any("地标伤害" in line for line in rendered))
+        for position, recommendation in (({"own_turn": False}, {}), ({"decision_ready": False}, {}),
+                                         ({"finished": True}, {}), ({"choice": {"kind": "effect_target"}}, {}),
+                                         ({}, {"status": "waiting"}), ({}, {"lethal": True})):
+            with self.subTest(position=position, recommendation=recommendation):
+                self.panel.update({**POSITION, **position}, {**plan, **recommendation})
+                rendered = body_text(self.panel.body)
+                self.assertNotIn(status, rendered)
+                self.assertNotIn("地标备选", rendered)
+
     def test_location_alternative_is_a_separate_route_on_our_turn(self):
         alternate = {"summary": "先投入地标，后续还能启用。",
                      "actions": [{"label": "打出大地之末号"}, {"label": "启动大地之末号"}]}

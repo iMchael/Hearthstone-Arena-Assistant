@@ -48,6 +48,32 @@ class GuideTests(unittest.TestCase):
         self.assertLess(enemy.y, location.y)
         self.assertLess(location.y, hero.y)
 
+    def test_location_follows_confirmed_target_on_board_or_in_hand(self):
+        p = sample()
+        source = p["own_locations"][0]
+        source.update(card_id="TIME_044", legal_targets=(3, 5))
+        move = plan(("location", 4, 3))
+        move["actions"][0]["card_id"] = "TIME_044"
+        ally, location = guide_markers(p, move)
+        self.assertEqual(ally.y, location.y)
+        self.assertLess(location.x, ally.x)
+        source.update(card_id="TIME_044t1", ready=False)
+        self.assertFalse(guide_markers(p, move))
+        source.update(ready=True)
+        self.assertFalse(guide_markers(p, move))  # Stale first form, same entity and slot.
+        move = plan(("location", 4, 10))
+        self.assertFalse(guide_markers(p, move))
+        source.pop("legal_targets")
+        self.assertFalse(guide_markers(p, move))
+        source.update(card_id="HAND_BUFF_LOCATION", legal_targets=(10,))
+        p["own_hand"][0]["legal"] = False
+        held, location = guide_markers(p, move)
+        self.assertTrue(held.fan)
+        self.assertGreater(held.y, location.y)
+        self.assertEqual([0, 1], [held.step, location.step])
+        p["own_hand"][0]["zone_position"] = None
+        self.assertFalse(guide_markers(p, move))
+
     def test_pending_or_orphaned_actions_never_promote_another_step(self):
         steps = plan(("play", 10, 6), ("attack", 3, 5))
         for change in ({"own_turn": False}, {"decision_ready": False}, {"finished": True},

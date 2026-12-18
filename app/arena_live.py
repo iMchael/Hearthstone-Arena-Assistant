@@ -1172,7 +1172,7 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
     from arena_vision import Recognizer
 
     configure_runtime_log()
-    LOG.info('assistant_started version=3.22.0 check=%s', startup_check is not None)
+    LOG.info('assistant_started version=3.22.1 check=%s', startup_check is not None)
     try:
         history = ArenaHistory(HOME / 'history.sqlite3')
     except (OSError, sqlite3.Error, ValueError):
@@ -2980,11 +2980,11 @@ def main():
         kernel.SetEvent.argtypes = (HANDLE,)
         kernel.WaitForSingleObject.argtypes = (HANDLE, DWORD)
         kernel.WaitForSingleObject.restype = DWORD
-        instance = kernel.CreateMutexW(None, False, r'Local\ArenaDraftCompanionLiveV3220')
+        instance = kernel.CreateMutexW(None, False, r'Local\ArenaDraftCompanionLiveV3221')
         if not instance:
             raise RuntimeError('无法创建竞技场助手实例。')
         already_running = get_last_error() == 183
-        activation = kernel.CreateEventW(None, False, False, r'Local\ArenaDraftCompanionPanelV3220')
+        activation = kernel.CreateEventW(None, False, False, r'Local\ArenaDraftCompanionPanelV3221')
         try:
             if already_running and activation and not args.start_in_tray:
                 kernel.SetEvent(activation)

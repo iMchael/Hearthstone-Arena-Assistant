@@ -502,6 +502,10 @@ class _Match:
             if self.context is not None:
                 entity = self.entities[self.context]
                 if update[1] == "CHANGE":
+                    # A staged location keeps its entity and slot, but not the
+                    # previous activation's targets while the new tags arrive.
+                    if entity.card_type == "LOCATION" and self.context in self.decision.options:
+                        self.decision.clear_options()
                     entity.transformed = True
                     self.decision.cards.pop(self.context, None)
                     self.counters.tags.pop(self.context, None)
