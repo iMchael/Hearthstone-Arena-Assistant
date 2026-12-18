@@ -143,6 +143,7 @@ class _Entity:
     owner_verified: bool = False
     card_type: str = ""
     zone: str = ""
+    zone_position: int | None = None
     creator: int = 0
     displayed_creator: int = 0
     deck_exit: str = ""
@@ -336,6 +337,9 @@ class _Match:
         if tag == "CONTROLLER" and value.isdigit():
             previous_owner = entity.owner
             entity.owner = self.player_seat(value) if value != "0" else entity.owner
+            if previous_owner and entity.owner != previous_owner:
+                entity.zone_position = None
+                self.decision.clear_options()
             entity.owner_verified |= bool(int(value))
             if previous_owner and entity.owner != previous_owner and entity.zone == "DECK":
                 if previous_owner in self.reported_deck_counts:
@@ -359,7 +363,17 @@ class _Match:
             self.heroes[self.players[entity_id]] = int(value)
         elif tag in _DECK_COUNT_TAGS and value.isdigit() and entity_id in self.players:
             self.reported_deck_counts[self.players[entity_id]] = int(value)
+        elif tag == "ZONE_POSITION":
+            # DebugPrintOptions.zonePos can still describe the previous animation.
+            # This tag belongs to the entity, even when CHANGE_ENTITY replaces its stats.
+            slot = int(value) if value.isdigit() else 0
+            slot = slot or None
+            if entity.zone_position != slot and self.decision.stable_options:
+                self.decision.clear_options()
+            entity.zone_position = slot
         elif tag == "ZONE":
+            if entity.zone and entity.zone != value:
+                entity.zone_position = None
             if entity.zone != value and self.decision.stable_options:
                 self.decision.clear_options()
             self.graveyard.transition(entity_id, entity, value, self.turn)
@@ -525,6 +539,8 @@ class _Match:
                         # generated card before the next entity update.
                         known = self.entities[int(entity[1])]
                         if self.remember_local_identity(known, entity[3], owner):
+                            if known.zone != "HAND":
+                                known.zone_position = None
                             known.zone = "HAND"
                             self.see_hand_card(int(entity[1]))
             elif _OPTION_TARGET.match(body):

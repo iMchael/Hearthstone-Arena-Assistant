@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw, ImageFont
 
-from arena_redraft_vision import _edit_state, _observe_rows, _remove_one, recognize_editor
+from arena_redraft_vision import _edit_state, _editor_left, _observe_rows, _remove_one, recognize_editor
 
 
 class RedraftEditorVisionTest(unittest.TestCase):
@@ -23,6 +23,21 @@ class RedraftEditorVisionTest(unittest.TestCase):
         for caption in ('为你的套牌选择新卡牌（3/5）：', '为你的套牌选择一张牌', '查看套牌'):
             self.assertEqual(_edit_state({'caption-high-raw': [caption], 'count-tight-raw': ['30/30']}, 35),
                              (False, None))
+
+    def test_split_caption_and_faint_footer_separator(self):
+        fields = {'caption-high-raw': ['从你的套片卑中弃掉5张片卑：'], 'count-wide-raw': ["32'30"]}
+        self.assertEqual(_edit_state(fields, 35), (True, None))
+        self.assertEqual(_edit_state({**fields, 'count-digits-raw': ["32/'30"]}, 35), (True, 32))
+        self.assertEqual(_edit_state({**fields, 'count-digits-raw': ['3330']}, 35), (True, None))
+        self.assertEqual(_edit_state({'count-wide-raw': ["32'30"], 'count-digits-raw': ['3230']}, 35),
+                         (False, None))
+
+    def test_editor_relocates_mana_column_after_last_pick(self):
+        frame = Image.new('RGB', (1618, 1000), 'black')
+        draw = ImageDraw.Draw(frame)
+        for i in range(21):
+            draw.ellipse((1088, 78 + 39 * i, 1112, 103 + 39 * i), fill=(40, 115, 220))
+        self.assertAlmostEqual(_editor_left(frame, 1185), 1078, delta=13)
 
     def test_countless_editor_keeps_missing_evidence_explicit(self):
         image = Image.new('RGB', (1600, 900))
@@ -48,6 +63,33 @@ class RedraftEditorVisionTest(unittest.TestCase):
         self.assertEqual(_remove_one(before, [*before[:2], ('Y', 1), *before[3:]]), 'Y')
         self.assertIsNone(_remove_one(before, before[1:] + [('S', 1)]))
         self.assertIsNone(_remove_one(before, before[:2] + [None] + before[3:]))
+
+    def test_two_clicks_before_confirmation_or_between_captures(self):
+        before = tuple((str(i), 1) for i in range(10))
+        one = before[:3] + before[4:] + (('10', 1),)
+        two = one[:5] + one[6:] + (('11', 1),)
+        pool = Counter(str(i) for i in range(35))
+        for skip_middle in (False, True):
+            reader = SimpleNamespace()
+            self.assertEqual(_observe_rows(reader, pool, 35, before, ()), ())
+            if not skip_middle:
+                self.assertIsNone(_observe_rows(reader, pool, 34, one, None))
+            self.assertIsNone(_observe_rows(reader, pool, 33, two, None))
+            self.assertCountEqual(_observe_rows(reader, pool, 33, two, None), ('3', '6'))
+            self.assertIsNone(_observe_rows(reader, pool, 35, before, None))
+            self.assertEqual(_observe_rows(reader, pool, 35, before, None), ())
+
+    def test_missing_first_frame_and_contradictory_same_count_cannot_claim_removed_card(self):
+        before = tuple((str(i), 1) for i in range(9))
+        after = before[:4] + before[5:] + (('9', 1),)
+        pool = Counter(str(i) for i in range(35))
+        reader = SimpleNamespace()
+        for _ in range(2):
+            self.assertIsNone(_observe_rows(reader, pool, 34, after, None))
+        self.assertEqual(_observe_rows(reader, pool, 35, before, ()), ())
+        self.assertIsNone(_observe_rows(reader, pool, 34, after, None))
+        self.assertEqual(_observe_rows(reader, pool, 34, after, None), ('4',))
+        self.assertIsNone(_observe_rows(reader, pool, 34, before, None))
 
     @unittest.skipUnless(os.environ.get('ARENA_TEST_EDITOR_OCR'), 'optional Windows OCR integration')
     def test_real_ocr_of_localized_editor_fixture(self):

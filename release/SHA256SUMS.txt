@@ -1,4 +1,4 @@
-278b2b6d28312d4abfdb769e47bf2c6a42d5888d2b94b8b9c43ea99ebaf67e68  release/ArenaDraftCompanion-3.21.7.exe
+9888b5906bb74655fa63a1faeea4cbe22f5c1ebca4138a791e82e4b5a138f33a  release/ArenaDraftCompanion-3.22.0.exe
 1a081eeabdee003b9ae579659492439a992f01d8fb65104760c35ad59fbad9b5  release/data/card-art.sqlite3
 23f67ab51b7fd1adf106c6a4455064edefd5d2eb82d162c957589ecc94eec51e  app/data/catalog.sqlite3
 277334e51624c9c60224969e22fde878e9d2bdc451dfb7aebb3dcad27507629f  app/data/snapshot.json.gz

@@ -87,6 +87,17 @@ class BattleStrategyPanelTests(unittest.TestCase):
         self.panel = BattleStrategyPanel(self.root)
         self.addCleanup(self.panel.close)
 
+    def test_guide_is_opt_in_and_stays_set_across_turns(self):
+        self.assertFalse(self.panel.guide_enabled)
+        self.assertIn("AI 辅助", self.panel.guide_button.cget("text"))
+        self.panel.guide_button.invoke()
+        self.panel.update(POSITION, PLAN)
+        self.panel.update({**POSITION, "own_turn": False}, None)
+        self.assertTrue(self.panel.guide_enabled)
+        self.assertIn("开", self.panel.guide_button.cget("text"))
+        self.panel.guide_button.invoke()
+        self.assertFalse(self.panel.guide_enabled)
+
     def test_own_turn_and_waiting_replace_advice(self):
         self.panel.show((20, 20, 1100, 720))
         self.panel.update({**POSITION, "turn_started_at": time.time() - 11.1}, PLAN)

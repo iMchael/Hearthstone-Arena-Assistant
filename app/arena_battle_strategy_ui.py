@@ -132,6 +132,7 @@ class BattleStrategyPanel:
         self.window.configure(bg=BASE, highlightbackground=OUTLINE, highlightthickness=1)
         self.hwnd = None
         self.visible = False
+        self.guide_enabled = False
         self._closed = False
         self._move = self._restack = None
         self._placement = FloatingPlacement(self.window, self._place, self.hide, minimum=(236, 290),
@@ -176,6 +177,18 @@ class BattleStrategyPanel:
         return tk.Label(parent, text=text, bg=bg, fg=fg, anchor="w", justify="left", borderwidth=0,
                         font=(FONT, size, "bold" if bold else "normal"), **options)
 
+    def toggle_guide(self):
+        self.guide_enabled = not self.guide_enabled
+        self._refresh_guide_button()
+
+    def _refresh_guide_button(self):
+        enabled = self.guide_enabled
+        self.guide_button.configure(
+            text="AI 辅助  ·  开    ① 先行动" if enabled else "AI 辅助  ·  关",
+            bg="#124176" if enabled else PANEL, fg="#dcf8ff" if enabled else TEXT,
+            activebackground="#17538b" if enabled else RAISED, activeforeground=TEXT,
+            highlightbackground="#59caff" if enabled else HAIRLINE, relief="flat")
+
     def _build(self):
         header = tk.Frame(self.window, bg=BASE)
         header.pack(fill="x", padx=12, pady=(11, 6))
@@ -186,6 +199,12 @@ class BattleStrategyPanel:
                                                         color=MUTED, active_color=TEXT, active_surface=RAISED,
                                                         font=(FONT, 15))
         self.status.pack(side="right", padx=(6, 3))
+
+        self.guide_button = tk.Button(self.window, command=self.toggle_guide, cursor="hand2",
+                                      font=(FONT, 10, "bold"), bd=0, highlightthickness=1,
+                                      takefocus=False, pady=2, padx=1)
+        self._refresh_guide_button()
+        self.guide_button.pack(fill="x", padx=12, pady=(0, 6))
 
         timing = glass_frame(self.window, bg=PANEL, edge=HAIRLINE)
         timing.pack(fill="x", padx=12, pady=(0, 7))

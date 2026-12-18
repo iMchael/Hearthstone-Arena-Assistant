@@ -452,6 +452,46 @@ class BattlePositionTests(unittest.TestCase):
         self.assertFalse(position["own_hand"][0]["legal"])
         self.assertNotIn("HIDDEN_RECORD", json.dumps(position))
 
+    def test_slot_tags_override_stale_option_positions_and_include_dormant_and_location_slots(self):
+        start, options = position_fixture()
+        start += full(33, 2, "MY_SPELL", zone="HAND")
+        start += lines("TAG_CHANGE Entity=17 tag=ZONE_POSITION value=2",
+                       "TAG_CHANGE Entity=33 tag=ZONE_POSITION value=1",
+                       "TAG_CHANGE Entity=10 tag=ZONE_POSITION value=2",
+                       "TAG_CHANGE Entity=19 tag=ZONE_POSITION value=1",
+                       "TAG_CHANGE Entity=11 tag=ZONE_POSITION value=2",
+                       "TAG_CHANGE Entity=12 tag=ZONE_POSITION value=1",
+                       "CHANGE_ENTITY - Updating Entity=19 CardID=NEW_LOCATION")
+        position = read_power_log(start + options + "D next line\n", self.session).position
+        self.assertEqual({row["entity_id"]: row["zone_position"] for row in position["own_hand"]},
+                         {17: 2, 33: 1})
+        self.assertEqual(position["own_board"][0]["zone_position"], 2)
+        self.assertEqual(position["own_locations"][0]["zone_position"], 1)
+        self.assertEqual(position["own_board_slots"], 2)
+        self.assertEqual({row["entity_id"]: row["zone_position"] for row in position["opponent_board"]},
+                         {11: 2, 12: 1})
+        self.assertEqual(position["opponent_board_slots"], 2)
+
+    def test_slot_is_unknown_until_tagged_and_resets_on_move_or_control_change(self):
+        start, options = position_fixture()
+
+        def snapshot(data):
+            return read_power_log(data + options + "D next line\n", self.session).position
+
+        self.assertIsNone(snapshot(start)["own_hand"][0]["zone_position"])
+        tagged = start + lines("TAG_CHANGE Entity=17 tag=ZONE_POSITION value=2",
+                               "TAG_CHANGE Entity=10 tag=ZONE_POSITION value=1")
+        for action in ("ZONE_POSITION value=0", "ZONE_POSITION value=-1", "ZONE value=DECK"):
+            with self.subTest(action=action):
+                transition = lines("TAG_CHANGE Entity=17 tag=" + action, "TAG_CHANGE Entity=17 tag=ZONE value=HAND")
+                self.assertIsNone(snapshot(tagged + transition)["own_hand"][0]["zone_position"])
+        switched = snapshot(tagged + lines("TAG_CHANGE Entity=10 tag=CONTROLLER value=1"))
+        stolen = next(row for row in switched["opponent_board"] if row["entity_id"] == 10)
+        self.assertIsNone(stolen["zone_position"])
+        moved = tagged + options + lines("TAG_CHANGE Entity=17 tag=ZONE_POSITION value=1")
+        self.assertFalse(read_power_log(moved, self.session).position["decision_ready"])
+        self.assertEqual(snapshot(moved)["own_hand"][0]["zone_position"], 1)
+
     def test_location_slots_and_activation_options_are_separate_from_minion_combat(self):
         start, _ = position_fixture()
         own = entity(19, 2, 'MY_LOCATION', 'PLAY')
@@ -473,12 +513,12 @@ class BattlePositionTests(unittest.TestCase):
         self.assertEqual((before['own_board_slots'], before['opponent_board_slots']), (2, 3))
         self.assertEqual((before['own_board_attack'], before['opponent_board_attack']), (5, 2))
         self.assertEqual(before['own_locations'], [{
-            'entity_id': 19, 'card_id': 'MY_LOCATION', 'card_type': 'LOCATION', 'durability': 4,
+            'entity_id': 19, 'card_id': 'MY_LOCATION', 'card_type': 'LOCATION', 'zone_position': None, 'durability': 4,
             'max_durability': 5, 'ready': True, 'legal': True, 'exhausted': False,
             'location_cooldown': None, 'play_error': 'NONE', 'legal_targets': (11,),
         }])
         self.assertEqual(before['enemy_locations'], [{
-            'entity_id': 26, 'card_id': 'ENEMY_LOCATION', 'card_type': 'LOCATION', 'durability': 2,
+            'entity_id': 26, 'card_id': 'ENEMY_LOCATION', 'card_type': 'LOCATION', 'zone_position': None, 'durability': 2,
             'max_durability': 2, 'ready': None, 'legal': None, 'exhausted': True, 'location_cooldown': 1,
         }])
         used = lines(f'TAG_CHANGE Entity={own} tag=LOCATION_ACTION_COOLDOWN value=1',

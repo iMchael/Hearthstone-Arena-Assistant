@@ -414,6 +414,82 @@ class ArenaLogTest(unittest.TestCase):
         self.assertNotIn('CARD_32', tracker.deck)
         self.assertTrue(tracker.cut_complete)
 
+    def test_resumed_redraft_restores_copies_only_from_same_unfinished_run(self):
+        with TemporaryDirectory() as temporary:
+            old = Path(temporary) / 'Logs' / 'Hearthstone_2026_12_18_19_48_09'
+            new = old.with_name('Hearthstone_2026_12_18_21_00_00')
+            old.mkdir(parents=True)
+            new.mkdir()
+            cards = [dict(id=f'CARD_{i}', dbf_id=i) for i in range(1, 40)]
+            base = REDRAFT_BASE[:25] + REDRAFT_BASE[:5]
+            summary = draft_snapshot(dict.fromkeys(base)) + 'D 21:14:01.0 SetDraftMode - REDRAFTING\n'
+            start = deck_row('Starting Arena Game With Deck', '21:13:00.0', base)
+            (old / 'Decks.log').write_text(start)
+            (old / 'Arena.log').write_text(summary)
+            current = new / 'Arena.log'
+            current.write_text(summary)
+            reader, tracker = ArenaLogReader(temporary, cards=cards), DraftTracker()
+            report = reader.current()
+            self.assertEqual(report.exact_source, 'pre_redraft')
+            self.assertCountEqual(report.exact_base, base)
+            tracker.observe_log(report)
+            current.write_text(summary + chosen(*REDRAFT_NEW) + 'D 21:16:00.0 SetDraftMode - ACTIVE_DRAFT_DECK\n',
+                               encoding='utf-8')
+            report = reader.current()
+            self.assertTrue(report.redraft_edit)
+            self.assertIsNone(report.exact_base)
+            self.assertFalse(report.has_match_checkpoint)
+            tracker.observe_log(report)
+            self.assertCountEqual(tracker.cut_pool, base + REDRAFT_NEW)
+            self.assertEqual(tracker.cut_count, 5)
+            cold = DraftTracker()
+            cold.observe_log(ArenaLogReader(temporary, cards=cards).current())
+            self.assertCountEqual(cold.deck, tracker.deck)
+            for changed in (summary.replace('ID: 7', 'ID: 8'), summary.replace('HERO_05ba', 'HERO_01'),
+                            summary.replace('CARD_23', 'CARD_29'), summary + chosen('CARD_31'),
+                            summary.replace('REDRAFTING', 'ACTIVE_DRAFT_DECK')):
+                (old / 'Arena.log').write_text(changed, encoding='utf-8')
+                self.assertIsNone(ArenaLogReader(temporary, cards=cards).current().pre_redraft_base)
+            (old / 'Arena.log').write_text(summary)
+            saved = base[5:] + REDRAFT_NEW
+            (new / 'Decks.log').write_text(deck_row('Finished Editing Deck', '21:16:10.0', saved))
+            tracker.observe_log(reader.current())
+            self.assertCountEqual(tracker.verified_deck, saved)
+            self.assertIsNone(tracker.cut_count)
+
+    def test_partial_crops_merge_only_until_next_click_and_late_log_preserves_count(self):
+        tracker = DraftTracker()
+        report = read_log_text(completed_redraft(), 'sample')
+        tracker.observe_log(report)
+        tracker.observe({'redraft_edit': True, 'deck_count': 34, 'visible_deck': ['CARD_3', 'CARD_4']})
+        tracker.observe_log(replace(report, pre_redraft_base=REDRAFT_BASE))
+        self.assertEqual((len(tracker.cut_pool), tracker.cut_count), (35, 4))
+        tracker.observe({'redraft_edit': True, 'deck_count': 34, 'visible_deck': ['CARD_5', 'CARD_6']})
+        self.assertCountEqual(tracker.deck, ['CARD_1'] * 2 + ['CARD_3', 'CARD_4', 'CARD_5', 'CARD_6'])
+        tracker.observe({'redraft_edit': True, 'deck_count': 33, 'visible_deck': ['CARD_5', 'CARD_6']})
+        self.assertEqual(tracker.cut_count, 3)
+        self.assertCountEqual(tracker.deck, ['CARD_1', 'CARD_5', 'CARD_6'])
+        self.assertFalse(tracker.cut_complete)
+        self.assertFalse(tracker.verified_deck)
+        self.assertEqual(tracker.cut_removed, ())
+        remaining = list(REDRAFT_BASE + REDRAFT_NEW)
+        remaining.remove('CARD_3')
+        remaining.remove('CARD_4')
+        remaining.sort()
+        for part in (remaining[:19], remaining[16:]):
+            tracker.observe({'redraft_edit': True, 'deck_count': 33, 'visible_deck': part})
+        self.assertTrue(tracker.cut_complete)
+        self.assertCountEqual(tracker.cut_removed, ('CARD_3', 'CARD_4'))
+        self.assertCountEqual(tracker.verified_deck, remaining)
+
+    def test_first_edit_before_any_log_survives_late_redraft_report(self):
+        tracker = DraftTracker()
+        tracker.observe({'redraft_edit': True, 'deck_count': 34, 'visible_deck': ['CARD_2', 'CARD_3']})
+        tracker.observe_log(replace(read_log_text(completed_redraft(), 'sample'), pre_redraft_base=REDRAFT_BASE))
+        self.assertEqual(tracker.cut_count, 4)
+        self.assertCountEqual(tracker.deck, ['CARD_1', 'CARD_1', 'CARD_2', 'CARD_3'])
+        self.assertFalse(tracker.cut_complete)
+
     def test_saved_redraft_checkpoint_overrides_the_uncut_raw_arena_snapshot(self):
         with TemporaryDirectory() as temporary:
             folder = Path(temporary) / 'Logs' / 'Hearthstone_2026_12_07_21_00_00'

@@ -1,4 +1,4 @@
-"""Suggest a complete set of cuts for a confirmed Underground redraft deck."""
+"""Rank redraft cuts, keeping the actual plan separate from extra alternatives."""
 
 from collections import Counter
 from functools import lru_cache
@@ -10,6 +10,7 @@ from scoring import MODE_NAMES, _active_rules, _card_quality, _class_name, _cont
 
 
 _SEARCH_WIDTH = 24
+_SHORTLIST = 5
 _ROLE_KEYS = ("early_two", "early_three", "midrange", "heavy", "removal", "sweeps", "resources")
 
 
@@ -111,26 +112,43 @@ def _cut_reasons(detail, anchor, curve_change, before, after, card_role, rules, 
     return reasons[:3]
 
 
-def recommend_cuts(deck, cards, stats, rules, *, class_name, mode="underground", target=30):
-    """Return proposed card occurrences, leaving the caller's confirmed deck untouched."""
+def _group_cuts(rows):
+    grouped = {}
+    for row in rows:
+        card_id = row["id"]
+        if card_id in grouped:
+            grouped[card_id]["count"] += 1
+            grouped[card_id]["steps"].append(row["step"])
+        else:
+            grouped[card_id] = {**row, "steps": [row["step"]]}
+    return list(grouped.values())
+
+
+def recommend_cuts(deck, cards, stats, rules, *, class_name, mode="underground", target=30, current_count=None):
+    """Rank known copies. Only propose a final deck when all copies are known."""
     deck = tuple(map(str, deck))
     size = len(deck)
-    if type(target) is not int or not 1 <= target <= 60 or size > 60:
+    if current_count is None:
+        current_count = size
+    if (type(target) is not int or not 1 <= target <= 60
+            or type(current_count) is not int or not size <= current_count <= 60):
         raise ValueError("牌组与目标张数应在 1 到 60 之间。")
+    partial = size < current_count
     mode = _mode_name(mode)
     if mode not in MODE_NAMES:
         raise ValueError("请选择可用的竞技场模式。")
     class_name = _class_name(class_name)
     copies = Counter(deck)
     ids = tuple(sorted(copies))
-    cut_count = max(0, size - target)
+    cut_count = max(0, current_count - target)
     catalog = {str(card["id"]): card for card in cards if str(card["id"]) in copies}
     relevant, baseline = _context_stats(stats or (), class_name, mode)
     details = [_card_quality(card_id, catalog, relevant, baseline) for card_id in ids]
     covered = sum(copies[row["id"]] for row in details if row["has_evidence"])
     known = sum(copies[card_id] for card_id in catalog)
-    limited = covered < size * .70 or known < size or not class_name
-    base_result = {"current_count": size, "target_count": target, "cut_count": cut_count,
+    limited = partial or covered < size * .70 or known < size or not class_name
+    base_result = {"current_count": current_count, "target_count": target, "cut_count": cut_count,
+                   "partial": partial, "candidates": [], "candidate_groups": [],
                    "recommendations": [], "groups": [], "remaining_deck": list(deck),
                    "coverage": covered / size if size else 0.0, "known_count": known}
     if not cut_count:
@@ -145,7 +163,7 @@ def recommend_cuts(deck, cards, stats, rules, *, class_name, mode="underground",
     card_roles = [_card_roles(catalog.get(card_id, {})) for card_id in ids]
     role_flags = tuple(zip(*card_roles))
     initial_roles = _sum_roles(initial, role_flags)
-    thresholds = _thresholds(target, initial_roles)
+    thresholds = _thresholds(min(target, size), initial_roles)
     rules_by_card = _active_rules(rules or (), catalog, class_name, mode)
     active = tuple(_rule_signals(ids, rules_by_card, initial))
 
@@ -158,8 +176,9 @@ def recommend_cuts(deck, cards, stats, rules, *, class_name, mode="underground",
         objective = penalty - retained - _discount_overlap(rule_scores)
         return objective, remaining_roles, penalty, rule_scores
 
+    plan_size = 0 if partial else cut_count
     beam = [initial]
-    for _ in range(cut_count):
+    for _ in range(plan_size):
         candidates = {_one_less(counts, index) for counts in beam for index, count in enumerate(counts) if count}
         beam = sorted(candidates, key=lambda counts: (round(evaluate(counts)[0], 8), counts))[:_SEARCH_WIDTH]
 
@@ -167,8 +186,12 @@ def recommend_cuts(deck, cards, stats, rules, *, class_name, mode="underground",
     reductions = [have - keep for have, keep in zip(initial, final)]
     current = initial
     rows = []
-    grouped = {}
-    for step in range(1, cut_count + 1):
+    for step in range(1, max(plan_size, min(size, _SHORTLIST)) + 1):
+        # Keep the real cuts first. Rank extra choices against the current
+        # deck, without assuming a player will go below the target size.
+        if step == plan_size + 1:
+            current = initial
+            reductions = list(final)
         index = min((index for index, count in enumerate(reductions) if count),
                     key=lambda index: (round(evaluate(_one_less(current, index))[0], 8), ids[index]))
         updated = _one_less(current, index)
@@ -188,21 +211,21 @@ def recommend_cuts(deck, cards, stats, rules, *, class_name, mode="underground",
                "synergy_loss": round(synergy_delta, 2), "curve_loss": round(curve_change, 2),
                "has_evidence": detail["has_evidence"], "reasons": reasons, "reason": "；".join(reasons)}
         rows.append(row)
-        if card_id in grouped:
-            grouped[card_id]["count"] += 1
-            grouped[card_id]["steps"].append(step)
-        else:
-            grouped[card_id] = {**row, "steps": [step]}
         reductions[index] -= 1
-        current = updated
+        if step <= plan_size:
+            current = updated
 
     notes = "按单卡统计、费用曲线及已核对联动综合估分。手动删牌或撤回后按当前牌组重算。"
-    if limited:
+    if partial:
+        notes = f"已核对 {size}/{current_count} 张，仅对确认仍在套牌中的牌排序。"
+    if covered < size:
         notes += f" {covered}/{size} 张有可用单卡数据，其余按牌组结构估算。"
+    plan, shortlist = rows[:plan_size], rows[:_SHORTLIST]
     remaining = list(deck)
-    for row in rows:
+    for row in plan:
         remaining.remove(row["id"])
-    return {**base_result, "status": "limited_data" if limited else "ready", "recommendations": rows,
-            "groups": list(grouped.values()), "remaining_deck": remaining, "notes": notes,
+    return {**base_result, "status": "limited_data" if limited else "ready", "recommendations": plan,
+            "groups": _group_cuts(plan), "remaining_deck": remaining, "notes": notes,
+            "candidates": shortlist, "candidate_groups": _group_cuts(shortlist),
             "before_roles": dict(zip(_ROLE_KEYS, initial_roles)),
             "after_roles": dict(zip(_ROLE_KEYS, evaluate(final)[1]))}

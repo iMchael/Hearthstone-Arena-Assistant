@@ -35,6 +35,8 @@ FLASH_STEPS = 14
 MAX_ROW_IMAGES = 180
 BODY_MEETS = "#9ce7b6"
 BODY_LOW = "#ffaca9"
+CUT_YELLOW = "#ffdf42"
+CUT_INK = "#28200a"
 CURVE_REFERENCE_COLOR = "#ffc980"
 CURVE_CURRENT_COLOR = ACCENT
 
@@ -108,14 +110,16 @@ def _blend(old, new, strength):
 
 
 def _cut_groups(redraft):
+    if not redraft or redraft.get("cut_count") == 0:
+        return {}
     groups = {}
-    entries = redraft.get("groups") if redraft else None
-    if entries is None:
-        entries = (redraft or {}).get("recommendations", ())
+    entries = next((redraft[key] for key in ("candidate_groups", "candidates", "groups", "recommendations")
+                    if redraft.get(key) is not None), ())
     for entry in entries:
         card_id = str(entry["id"])
-        group = groups.setdefault(card_id, {"count": 0, "reasons": []})
+        group = groups.setdefault(card_id, {"count": 0, "reasons": [], "steps": []})
         group["count"] += entry.get("count", 1)
+        group["steps"].extend(entry.get("steps") or ([entry["step"]] if entry.get("step") else ()))
         reasons = entry.get("reasons") or ([entry["reason"]] if entry.get("reason") else ())
         if isinstance(reasons, str):
             reasons = (reasons,)
@@ -126,7 +130,9 @@ def _cut_groups(redraft):
 
 
 def _cut_badge(group):
-    return "建议剔除" + (f" ×{group['count']}" if group["count"] > 1 else "")
+    # Keep the candidate count distinct from the card's total copies at right.
+    label = f"候选 {group['steps'][0]}" if group["steps"] else "建议剔除"
+    return label + (f" ×{group['count']}" if group["count"] > 1 else "")
 
 
 def _is_minion(row):
@@ -463,10 +469,10 @@ class DeckSidebar:
             scope_row.grid_columnconfigure(index, weight=1)
             label.bind("<Button-1>", lambda event, value=scope: self.set_filter_scope(value))
             self.filter_buttons[scope] = label
-        hint = self._label(root, variable=self.filter_status, font=self.small_font, color=MUTED,
-                           padx=6, pady=4, justify="left")
-        hint.pack(fill="x")
-        hint.bind("<Configure>", lambda event: hint.configure(wraplength=max(120, event.width - 12)))
+        self.filter_hint = self._label(root, variable=self.filter_status, font=self.small_font, color=MUTED,
+                                       padx=6, pady=4, justify="left")
+        self.filter_hint.pack(fill="x")
+        self.filter_hint.bind("<Configure>", lambda event: self.filter_hint.configure(wraplength=max(120, event.width - 12)))
 
     def _search_clicked(self, point, previous):
         if (not self._search_box or not self._visible or self.active_tab != ROWS_TAB or self._viewing_draw()
@@ -527,12 +533,19 @@ class DeckSidebar:
         matched = sum(row.get("count", 1) for row in self._rows)
         total = sum(row.get("count", 1) for row in self._all_rows)
         hint = "按牌名或属性筛选"
-        if tokens:
+        if self._cuts:
+            count = sum(group["count"] for group in self._cuts.values())
+            required = self._redraft.get("cut_count", count)
+            hint = f"还需移除 {required} 张 · 黄框候选 {count} 张"
+            if self._redraft.get("partial"):
+                hint += "（部分牌待核对）"
+            if tokens:
+                hint += f" · 筛选 {matched}/{total} 张"
+        elif tokens:
             hint = f"列表显示 {matched}/{total} 张 · 全牌库统计保留"
-        elif self._cuts:
-            hint = f"建议剔除 {sum(group['count'] for group in self._cuts.values())} 张 · 悬停看理由"
         elif self._redraft and (notes := self._redraft.get("notes")):
             hint = notes if isinstance(notes, str) else notes[0]
+        self.filter_hint.configure(fg=CUT_YELLOW if self._cuts else MUTED)
         self.filter_status.set(hint)
         for scope, label in self.filter_buttons.items():
             selected = scope == self.filter_scope
@@ -699,7 +712,7 @@ class DeckSidebar:
             target = self._redraft.get("target_count", 30)
             overview = f"当前 {current} 张 · 目标 {target} 张"
             if cuts := self._redraft.get("cut_count"):
-                overview += f" · 建议剔除 {cuts} 张"
+                overview += f" · 还需移除 {cuts} 张"
         self.overview.set(overview)
         self._paint_ranked_deck_info(deck_status)
         self._paint_heading()
@@ -744,9 +757,9 @@ class DeckSidebar:
             current = self._redraft.get("current_count", self.model.get("deck_count", 0))
             target = self._redraft.get("target_count", 30)
             complete = current == target
-            self.count_label.show(f"{current} / {target} 张", color=ACCENT if complete else ALERT,
+            self.count_label.show(f"{current} / {target} 张", color=ACCENT if complete else CUT_YELLOW,
                                   fill=ACCENT_SURFACE if complete else ALERT_SURFACE,
-                                  edge=ACCENT_BORDER if complete else LINE)
+                                  edge=ACCENT_BORDER if complete else CUT_YELLOW)
             return
         flash = bool(self._flash_ids)
         border = ACCENT_BORDER if self._complete else LINE
@@ -956,6 +969,9 @@ class DeckSidebar:
         self._deck_view = "full" if self.mode == "ranked" or active and self._searching else "remaining"
         if active:
             self._stop_flash()
+            if self._redraft:
+                # The battle feed can arrive before the confirmed deck model.
+                self.update({**self.model, "redraft": None})
         if self.active_tab == ROWS_TAB:
             self.select_tab(ROWS_TAB)
         else:
@@ -1331,14 +1347,17 @@ class DeckSidebar:
             multiplicity = row.get('count', 1)
             label = (('待核对' if multiplicity == 1 else f'待核对 ×{multiplicity}')
                      if row.get("pending") else f'×{multiplicity}')
-            if not row.get("pending") and (cut := self._cuts.get(card_id)):
+            cut = self._cuts.get(card_id) if not row.get("pending") else None
+            if cut:
                 badge = _cut_badge(cut)
                 badge_right = width - self.small_font.measure(label) - 15
+                if cut["steps"] and badge_right - self.small_font.measure(badge) < 44 + self.name_font.measure("卡牌…"):
+                    badge = badge.replace("候选 ", "#").replace(" ×", "×")
                 badge_left = badge_right - self.small_font.measure(badge) - 10
                 badge_half = self.small_font.metrics("linespace") / 2 + 2
                 canvas.create_rectangle(badge_left, mid - badge_half, badge_right, mid + badge_half,
-                                        fill=ALERT_SURFACE, outline="", tags="cut-badge")
-                canvas.create_text((badge_left + badge_right) / 2, mid, text=badge, fill=ALERT,
+                                        fill=CUT_YELLOW, outline="", tags="cut-badge")
+                canvas.create_text((badge_left + badge_right) / 2, mid, text=badge, fill=CUT_INK,
                                    font=self.small_font, tags="cut-badge")
                 reserved = max(reserved, width - badge_left + 34)
             name = canvas.create_text(29, mid, text=self._shorten(str(row.get("name") or card_id), width - reserved),
@@ -1349,6 +1368,11 @@ class DeckSidebar:
                 y = top + self.row_height + line_number * detail_height
                 for x, value, fill, tag in line:
                     canvas.create_text(x, y, text=value, font=self.compact_font, fill=fill, anchor="nw", tags=tag)
+            if cut and width > 8:
+                # Draw over the artwork and outside the hover/confirmation fill.
+                canvas.create_rectangle(2, top + 2, width - 2, bottom - 2, width=2,
+                                        outline=CUT_YELLOW, fill="", tags="cut-frame")
+                canvas.create_line(4, top + 2, 4, bottom - 2, width=3, fill=CUT_YELLOW, tags="cut-rail")
             self._items.append((card_id, background, cost, name, copies))
         canvas.configure(scrollregion=(0, 0, width, self._row_edges[-1]), yscrollincrement=self.row_height)
         canvas.yview_moveto(previous_y)
@@ -1415,6 +1439,9 @@ class DeckSidebar:
         content_width = width - 31
         explanation = []
         if recommendation:
+            if len(recommendation["steps"]) > 1:
+                ranks = "、".join(map(str, recommendation["steps"]))
+                explanation.append(f"同名牌占候选第 {ranks} 位。")
             reasons = recommendation["reasons"]
             explanation.extend(f"• {reason}" for reason in reasons)
             if not reasons:
@@ -1424,7 +1451,7 @@ class DeckSidebar:
         body = "\n".join(explanation)
         title_text = _cut_badge(recommendation) if recommendation else "印刷身材"
         title = canvas.create_text(15, 0, text=title_text, font=self.bold_font,
-                                   fill=ALERT if recommendation else ACCENT, anchor="nw", tags=tag)
+                                   fill=CUT_YELLOW if recommendation else ACCENT, anchor="nw", tags=tag)
         title_height = self.bold_font.metrics("linespace")
         body_item = canvas.create_text(15, title_height + 3, text=body, font=self.small_font, fill=TEXT,
                                        width=content_width, anchor="nw", tags=tag)
@@ -1439,7 +1466,7 @@ class DeckSidebar:
         top = max(canvas_top + 5, min(best, bottom_limit - tooltip_height))
         canvas.move(tag, 0, top + 6)
         background = canvas.create_rectangle(6, top, width - 7, top + tooltip_height, fill=SURFACE,
-                                             outline=ACCENT_BORDER, tags=tag)
+                                             outline=CUT_YELLOW if recommendation else ACCENT_BORDER, tags=tag)
         canvas.tag_lower(background, title)
 
     def _set_local(self, card_id):

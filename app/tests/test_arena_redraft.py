@@ -22,6 +22,39 @@ def run(deck, cards, stats=(), rules=(), **kwargs):
 
 
 class ArenaRedraftTests(unittest.TestCase):
+    def test_five_choices_refresh_until_target_without_overcutting(self):
+        deck = list('abcdefg') + ['filler'] * 28
+        cards = [card(identifier, 4) for identifier in dict.fromkeys(deck)]
+        stats = [tier(identifier, 25 + 8 * i) for i, identifier in enumerate(dict.fromkeys(deck))]
+        for index, removed in enumerate(('a', 'filler', 'b', 'g', 'c')):
+            plan = run(deck, cards, stats)
+            self.assertFalse(plan['partial'])
+            self.assertEqual(plan['cut_count'], 5 - index)
+            self.assertEqual(len(plan['recommendations']), 5 - index)
+            self.assertEqual(plan['recommendations'], plan['candidates'][:5 - index])
+            self.assertEqual(len(plan['remaining_deck']), 30)
+            self.assertEqual([row['id'] for row in plan['candidates']], deck[:5])
+            self.assertEqual([row['step'] for row in plan['candidates']], [1, 2, 3, 4, 5])
+            self.assertEqual(sum(row['count'] for row in plan['candidate_groups']), 5)
+            deck.remove(removed)
+        self.assertEqual(run(deck, cards, stats)['candidates'], [])
+        deck.append('a')
+        self.assertEqual(run(deck, cards, stats)['candidates'][0]['id'], 'a')
+
+    def test_partial_first_frame_can_rank_only_confirmed_remaining_copies(self):
+        cards = [card(identifier, 4) for identifier in 'abcd']
+        stats = [tier(identifier, score) for identifier, score in zip('abcd', (66, 70, 35, 22))]
+        plan = run(['a', 'b', 'c', 'c'], cards, stats, current_count=34)
+        self.assertEqual((plan['partial'], plan['cut_count'], plan['current_count']), (True, 4, 34))
+        self.assertEqual([row['id'] for row in plan['candidates']], ['c', 'c', 'a', 'b'])
+        self.assertEqual(plan['candidate_groups'][0]['steps'], [1, 2])
+        self.assertEqual(plan['candidate_groups'][0]['count'], 2)
+        self.assertEqual(plan['recommendations'], [])
+        self.assertEqual(plan['remaining_deck'], ['a', 'b', 'c', 'c'])
+        self.assertEqual(run(['a'], cards, stats, current_count=30)['candidates'], [])
+        with self.assertRaises(ValueError):
+            run(['b', 'a'], cards, stats, current_count=1)
+
     def test_35_to_30_removes_exact_copies_and_handles_manual_removal_and_undo(self):
         deck = ["early"] * 5 + ["three"] * 5 + ["mid"] * 12 + ["clear"] * 3 + ["late"] * 5 + ["weak"] * 5
         cards = [card("early", 2), card("three", 3), card("mid", 4), card("clear", 4, card_type="SPELL",

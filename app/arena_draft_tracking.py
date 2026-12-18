@@ -162,7 +162,9 @@ class DraftTracker:
             same_cycle = (previous is not None and previous.token[:2] == report.token[:2]
                           and previous.redraft_at == report.redraft_at)
             already_editing = self.phase == 'redraft_edit'
-            needs_initial_pool = not already_editing or not same_cycle or not previous.redraft_edit
+            recovered_pool = (not self.cut_pool and report.pre_redraft_base
+                              and len(report.redraft_picks) == REDRAFT_PICKS)
+            needs_initial_pool = not already_editing or not same_cycle or not previous.redraft_edit or recovered_pool
             if needs_initial_pool:
                 current = {'redraft_edit': True, 'deck_count': self.expected_count,
                            'visible_deck': tuple(self.deck)}
@@ -170,7 +172,7 @@ class DraftTracker:
                     current['deck'] = tuple(self.deck)
                 self._begin_cut(report, previous if same_cycle else None)
             self.game_log = report
-            if needs_initial_pool and already_editing and same_cycle:
+            if needs_initial_pool and already_editing and (same_cycle or previous is None):
                 self._observe_cut(current)
             return
         if report.exact_source == 'redraft_saved' and report.exact_base is not None:
@@ -280,6 +282,7 @@ class DraftTracker:
                 settled_floor = Counter(report.base or ()) + Counter(report.redraft_picks)
                 self.deck = list((Counter(self.deck) | settled_floor).elements())
         self.phase = 'redraft_edit'
+        self._confirmed_count = None
         self.cut_removed = ()
         self.offers, self._offer_count = (), None
         self._clicks.clear()
@@ -323,13 +326,19 @@ class DraftTracker:
         known = Counter(self.deck)
         if previous == expected and visible <= known:
             return
+        # Consecutive crops of the same edit can reveal different portions of
+        # the scrollable list. A count change invalidates the earlier crop.
+        if previous == expected and (known | visible).total() <= expected:
+            visible |= known
         if pool:
             missing = pool.total() - expected
             certain = Counter({card: count - missing for card, count in pool.items() if count > missing})
             visible |= certain
+            if visible.total() > expected:
+                visible = certain
         self.deck = list(visible.elements())
-        self.cut_removed = ()
-        self.cut_source = 'partial'
+        self.cut_removed = tuple((pool - visible).elements()) if self.cut_complete else ()
+        self.cut_source = 'visual' if self.cut_complete else 'partial'
 
     def _reconcile_log(self, exact_deck=None):
         report = self.game_log

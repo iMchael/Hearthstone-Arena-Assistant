@@ -15,7 +15,7 @@ from arena_curve import CURVE_REFERENCE_LABEL, CURVE_REFERENCE_SOURCE
 from arena_deck_model import make_deck_model
 from arena_sidebar import (
     ACCENT, BATTLE_TAB, BODY_LOW, BODY_MEETS, BRAWL_HAND_TAB, CURVE_TAB, LINK, MUTED, PANEL, RANKED_DECK_TAB, ROWS_TAB,
-    DeckSidebar, _confirmed_delta,
+    CUT_YELLOW, DeckSidebar, _confirmed_delta,
 )
 
 
@@ -654,6 +654,75 @@ class DeckSidebarTests(unittest.TestCase):
         self.assertEqual([], labels("cut-tooltip"))
         self.assertEqual(rows, sidebar.model["rows"])
 
+    def test_redraft_five_candidates_repaint_after_cut_and_refresh_hover(self):
+        sidebar = self.sidebar
+        sidebar._load_strip = lambda _: Image.new("RGB", (180, 36), "#54321a")
+        sidebar._preview.load_render = lambda _: Image.new("RGBA", (256, 384), "#917855")
+        sidebar.show((520, 110, 820, 680))
+        self.root.update()
+        rows = [*DECK["rows"], *[dict(id=x, name=f"备选{x}", count=1) for x in "cde"]]
+        groups = [{"id": "a", "count": 2, "steps": [1, 3], "reasons": ["单卡综合分 44.2"]},
+                  {"id": "b", "steps": [2]}, {"id": "c", "steps": [4]}, {"id": "d", "steps": [5]}]
+        plan = {"current_count": 35, "target_count": 30, "cut_count": 5, "candidate_groups": groups}
+        sidebar.update(dict(DECK, rows=rows, redraft=plan))
+        self.root.update()
+        canvas = sidebar.card_canvas
+        frames = canvas.find_withtag("cut-frame")
+        self.assertEqual(len(frames), 4)
+        self.assertEqual(len(canvas.find_withtag("card-art")), len(rows))
+        self.assertTrue(all(canvas.itemcget(item, "outline") == CUT_YELLOW for item in frames))
+        self.assertTrue(all(float(canvas.itemcget(item, "width")) >= 2 for item in frames))
+        self.assertIn("候选 1 ×2", self.canvas_strings(canvas))
+        sidebar._card_motion(SimpleNamespace(y=8))
+        self.assertIn("同名牌占候选第 1、3 位。", " ".join(self.canvas_strings(canvas)))
+        self.assertIn("单卡综合分 44.2", " ".join(self.canvas_strings(canvas)))
+        self.assertEqual("a", self._open_scheduled_preview().card_id)
+        sidebar._start_flash({"a"})
+        self.assertEqual(canvas.find_withtag("cut-frame"), frames)
+        sidebar._stop_flash()
+
+        # The second copy is gone. The fifth-ranked replacement is highlighted
+        # alongside the four remaining cuts, even without moving the cursor.
+        revised = [dict(id=x, step=i, reason="调整后的评分") for i, x in enumerate("bacde", 1)]
+        after = dict(current_count=34, target_count=30, cut_count=4, partial=True,
+                     groups=revised[:4], candidates=revised)
+        sidebar.update(dict(DECK, rows=[dict(rows[0], count=1), *rows[1:]], redraft=after))
+        self.root.update()
+        self.assertEqual(len(canvas.find_withtag("cut-frame")), 5)
+        self.assertIn("候选 5", self.canvas_strings(canvas))
+        self.assertNotIn("候选 1 ×2", self.canvas_strings(canvas))
+        self.assertIn("调整后的评分", " ".join(self.canvas_strings(canvas)))
+        self.assertNotIn("单卡综合分 44.2", " ".join(self.canvas_strings(canvas)))
+        self.assertIn("还需移除 4 张 · 黄框候选 5 张", sidebar.filter_status.get())
+        self.assertIn("待核对", sidebar.filter_status.get())
+        sidebar.query.set("火球")
+        self.assertEqual(len(canvas.find_withtag("cut-frame")), 1)
+        self.assertIn("还需移除 4 张", sidebar.filter_status.get())
+        sidebar.query.set("")
+        sidebar.update(dict(DECK, redraft=dict(after, current_count=30, cut_count=0, notes="已完成")))
+        self.assertFalse(canvas.find_withtag("cut-frame"))
+        self.assertFalse(canvas.find_withtag("cut-badge"))
+        self.assertEqual(sidebar.filter_status.get(), "已完成")
+
+    def test_cut_frames_exclude_pending_copies_battle_and_other_modes(self):
+        sidebar = self.sidebar
+        sidebar.show((500, 120, 785, 620))
+        self.root.update()
+        plan = dict(current_count=31, target_count=30, cut_count=1, candidate_groups=[dict(id="a", steps=[1])])
+        model = dict(DECK, pending_rows=[dict(DECK["rows"][0], pending=True)], redraft=plan)
+        sidebar.update(model)
+        canvas = sidebar.card_canvas
+        frames = canvas.find_withtag("cut-frame")
+        self.assertEqual(len(frames), 1)
+        self.assertGreater(canvas.coords(frames[0])[1], sidebar._row_edges[1])
+        sidebar.update_battle(BATTLE)
+        sidebar.show_full_deck()
+        self.assertFalse(canvas.find_withtag("cut-frame"))
+        self.assertFalse(sidebar._cuts)
+        sidebar.update(dict(model, mode="ranked"))
+        self.assertFalse(canvas.find_withtag("cut-frame"))
+        self.assertFalse(sidebar._cuts)
+
     def test_minion_details_wrap_under_cut_badge_and_follow_hover(self):
         sidebar = self.sidebar
         sidebar.show((450, 120, 680, 480))
@@ -681,6 +750,7 @@ class DeckSidebarTests(unittest.TestCase):
         self.assertEqual(8, len(traits))
         first = sidebar._row_edges[1]
         self.assertGreater(first, sidebar.row_height + sidebar.compact_font.metrics("linespace"))
+        self.assertEqual(canvas.coords(canvas.find_withtag("cut-frame")[0])[3], first - 2)
         badge_boxes = [canvas.bbox(item) for item in canvas.find_withtag("cut-badge")]
         self.assertGreater(canvas.bbox(labels[0])[1], max(box[3] for box in badge_boxes))
         self.assertEqual(sidebar.row_height, sidebar._row_edges[3] - sidebar._row_edges[2])

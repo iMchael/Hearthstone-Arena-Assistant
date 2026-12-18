@@ -332,12 +332,33 @@ class ArenaLogReader:
         self.card_ids = {card['dbf_id']: card['id'] for card in self.cards.values() if type(card.get('dbf_id')) is int}
         self.opening = opening
 
+    def _resumed_redraft(self, folder, report):
+        # On relog the roster may omit extra copies. Only follow a redraft
+        # which was still waiting for its first pick when that session ended.
+        try:
+            arena, decks = folder / 'Arena.log', folder / 'Decks.log'
+            if max(arena.stat().st_size, decks.stat().st_size) > 2_000_000:
+                return None
+            previous = read_log_text(arena.read_text(encoding='utf-8-sig', errors='replace'),
+                                     str(arena), settled=True)
+            if (not previous or not previous.redraft or previous.redraft_picks
+                    or previous.token[1] != report.token[1] or previous.hero_card != report.hero_card
+                    or Counter(previous.base or ()) != Counter(report.base)):
+                return None
+            contents = decks.read_text(encoding='utf-8-sig', errors='replace')
+            _, _, base, _ = _checkpoints(contents, previous, self.card_ids)
+            if base and len(base) == REDRAFT_TARGET and Counter(report.base) <= Counter(base):
+                return base
+        except OSError:
+            pass
+        return None
+
     def current(self):
         try:
-            folders = (self.directory / 'Logs').glob('Hearthstone_*')
-            latest = max(folders, key=lambda folder: folder.name, default=None)
-            if latest is None:
+            folders = sorted((self.directory / 'Logs').glob('Hearthstone_*'), key=lambda folder: folder.name)
+            if not folders:
                 return None
+            latest = folders[-1]
             path = latest / 'Arena.log'
             stat = path.stat()
             arena_stats = (path, stat.st_mtime_ns, stat.st_size)
@@ -371,6 +392,13 @@ class ArenaLogReader:
                 if report is not None and (started or exact is not None or pre_redraft is not None):
                     report = replace(report, exact_base=exact, pre_redraft_base=pre_redraft, exact_source=source,
                                      has_match_checkpoint=started)
+            if (report and (report.redraft or report.redraft_edit) and report.started_at is None
+                    and report.hero_card and report.base and report.pre_redraft_base is None
+                    and not report.has_match_checkpoint and len(folders) > 1 and self.card_ids):
+                base = self._resumed_redraft(folders[-2], report)
+                if base:
+                    report = replace(report, pre_redraft_base=base, exact_base=base if report.redraft else None,
+                                     exact_source='pre_redraft' if report.redraft else None)
             if report and report.exact_base is None and (recovered := completed_draft_choices(report, self.opening, self.cards)):
                 report = replace(report, exact_base=recovered, exact_source='draft_choices')
             self._current = report

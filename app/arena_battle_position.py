@@ -423,7 +423,7 @@ class DecisionPosition:
         stats = self.cards.get(entity_id, {})
         maximum = stats.get("HEALTH")
         option = self.options.get(entity_id) if ready else None
-        fields = {"entity_id": entity_id, "card_id": entity.card_id or None,
+        fields = {"entity_id": entity_id, "card_id": entity.card_id or None, "zone_position": entity.zone_position,
                   "card_type": entity.card_type or None, "cost": stats.get("COST"),
                   "attack": stats.get("ATK", 0 if maximum is not None else None),
                   "health": max(0, maximum - stats.get("DAMAGE", 0)) if maximum is not None else None,
@@ -447,6 +447,7 @@ class DecisionPosition:
         maximum = stats.get("DURABILITY", stats.get("HEALTH"))
         durability = max(0, maximum - stats.get("DAMAGE", 0)) if maximum is not None else None
         fields = {"entity_id": entity_id, "card_id": entity.card_id or None, "card_type": "LOCATION",
+                  "zone_position": entity.zone_position,
                   "durability": durability, "max_durability": maximum, "legal": legal,
                   "ready": legal and durability != 0 if legal is not None else None,
                   "exhausted": (bool(exhausted) if exhausted is not None else True if error == "REQ_NOT_EXHAUSTED_LOCATION"

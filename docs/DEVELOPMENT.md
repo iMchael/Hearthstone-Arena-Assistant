@@ -19,7 +19,7 @@ py -3.12 -m venv .venv
 
 完整窗口的 5/30 回归可把 `ARENA_VISION_LIVE_FULL_FIXTURE` 指向对应的本地原始窗口图。覆盖项包括候选牌、职业、底部计数和右栏的五张确切牌名。裁剪画面和完整窗口分别复查，以覆盖坐标偏差。[3.20.3 验证记录](../logs/3.20.3-verification.md)
 
-地下竞技场重选 1/5 截图可用 `ARENA_LIVE_REDRAFT_FIXTURE` 指向对应的本地原图。用例会对比原图和缩放版本中的三张候选、轮次和职业识别，并验证传入过期职业时仍采用画面证据。 [3.21.7 验证记录](../logs/3.21.7-verification.md)
+地下竞技场重选 1/5 截图可用 `ARENA_LIVE_REDRAFT_FIXTURE` 指向对应的本地原图。用例会对比原图和缩放版本中的三张候选、轮次和职业识别，并验证传入过期职业时仍采用画面证据。 [3.22.0 验证记录](../logs/3.22.0-verification.md)
 
 ## 构建 Windows EXE
 
@@ -28,7 +28,7 @@ py -3.12 -m venv .venv
 .\scripts\build.ps1
 ```
 
-`build.ps1` 根据本地工作树定位文件，将新构建写到 `dist/ArenaDraftCompanion-3.21.7.exe`。本地发行件及 SHA-256 校验值保存在 `release/`。使用其他环境时可用 `-Python` 传入 Python 可执行文件路径。生成的二进制哈希会受到 Python、底层库和打包环境影响。
+`build.ps1` 根据本地工作树定位文件，将新构建写到 `dist/ArenaDraftCompanion-3.22.0.exe`。本地发行件及 SHA-256 校验值保存在 `release/`。使用其他环境时可用 `-Python` 传入 Python 可执行文件路径。生成的二进制哈希会受到 Python、底层库和打包环境影响。
 
 ## 离线策略冒烟测试
 

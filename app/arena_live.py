@@ -1160,6 +1160,7 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
     from arena_mulligan_history import MulliganHistory, ingest_mulligans
     from arena_mulligan_overlay import MulliganOverlay
     from arena_plague_overlay import PlagueOverlay
+    from arena_battle_guide import BattleGuideOverlay
     from arena_ocr import recognize_clipboard
     from arena_opening_vision import OpeningRecognizer
     from arena_overlay import Overlay
@@ -1171,7 +1172,7 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
     from arena_vision import Recognizer
 
     configure_runtime_log()
-    LOG.info('assistant_started version=3.21.7 check=%s', startup_check is not None)
+    LOG.info('assistant_started version=3.22.0 check=%s', startup_check is not None)
     try:
         history = ArenaHistory(HOME / 'history.sqlite3')
     except (OSError, sqlite3.Error, ValueError):
@@ -1212,6 +1213,7 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
     overlay = Overlay()
     mulligan_overlay = MulliganOverlay()
     plague_overlay = PlagueOverlay()
+    guide_overlay = BattleGuideOverlay()
     sidebar = DeckSidebar(root, load_strip=load_strip, custom_box=floating_layout['sidebar']['box'],
                           card_for=lambda card_id: battle_cards.get(card_id),
                           on_close=lambda: commands.put(('sidebar', False)),
@@ -1265,6 +1267,7 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
     mulligan_view = mulligan_plan = mulligan_shown = None
     strategy_key = None
     strategy_revision = 0
+    guide_plan = None
     strategy_box = None
     next_strategy_raise = 0.0
     cut_jobs = SimpleQueue()
@@ -1447,6 +1450,15 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
         elif strategy_box is not None:
             strategy_panel.hide()
             strategy_box = None
+        show_guide = (strategy_enabled and strategy_panel.visible and strategy_panel.guide_enabled
+                      and not paused.is_set() and battle and battle.active and foreground and target
+                      and foreground.hwnd == target.hwnd)
+        try:
+            guide_overlay.update(foreground.box if show_guide else None,
+                                 battle.position if show_guide else None, guide_plan)
+        except (OSError, RuntimeError, ValueError):
+            guide_overlay.update(None, None, None)
+            LOG.exception('Could not display battle guide')
         if (mulligan_view and mulligan_plan and foreground and not paused.is_set()
                 and mulligan_view[0] == watcher.mulligan_request and same_draft_window(mulligan_view[1], foreground)):
             draw_key = (watcher.mulligan_request, foreground.box, mulligan_plan)
@@ -1693,8 +1705,8 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
             report.token if report and report.phase == 'ACTIVE_DRAFT_DECK' and not editing
             and len(tracker.verified_deck) != 30 else None
         )
-        requested = ((tuple(sorted(tracker.deck)), profession, id(snapshot))
-                     if editing and tracker.cut_complete and (tracker.cut_count or 0) > 0 else None)
+        requested = ((tuple(sorted(tracker.deck)), profession or log_hero(report), id(snapshot), tracker.expected_count)
+                     if editing and tracker.deck and (tracker.cut_count or 0) > 0 else None)
         if requested != cut_key:
             cut_key, cut_plan = requested, None
             if requested is not None:
@@ -1786,7 +1798,7 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
             battle_key = None
 
     def update_strategy():
-        nonlocal strategy_key, strategy_revision, mulligan_view, mulligan_plan
+        nonlocal strategy_key, strategy_revision, mulligan_view, mulligan_plan, guide_plan
         battle = strategy_battle if strategy_enabled and not paused.is_set() else None
         battle = visible_battle(battle, client_context.scene, watcher.draft_active.is_set(), frame_info[2] if frame_info else None)
         finished = bool(battle and not battle.active)
@@ -1806,6 +1818,7 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
             return
         strategy_key = key
         strategy_revision += 1
+        guide_plan = None
         strategy_panel.set_mode(battle.mode if battle else None)
         strategy_panel.update(position, None)
         estimate = estimate_win(position, battle_cards) if position and not (finished or mulligan) else None
@@ -1967,7 +1980,7 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
     def tick():
         nonlocal frame_info, scan_info, last_progress_draw, hero_wait_started
         nonlocal draft_window, battle_state, strategy_battle, cut_plan, prediction_progress, prediction_result
-        nonlocal mulligan_rates, mulligan_view, mulligan_plan
+        nonlocal mulligan_rates, mulligan_view, mulligan_plan, guide_plan
         nonlocal tracker, suspended_draft, last_history_offer, client_context, collection_preview
         strategy_results = []
         while not results.empty():
@@ -2185,6 +2198,7 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
         update_strategy()
         for revision, position, suggestion in strategy_results:
             if revision == strategy_revision:
+                guide_plan = suggestion
                 strategy_panel.update(position, suggestion)
                 mulligan_plan = suggestion if suggestion.get('status') == 'mulligan' and watcher.mulligan_request else None
         repaint()
@@ -2460,13 +2474,14 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
             except Empty:
                 continue
             key, data, active_rules = job
-            deck, profession, _ = key
+            deck, profession, _, expected_count = key
             try:
-                plan = recommend_cuts(deck, data['cards'], data['stats'], active_rules, class_name=profession)
+                plan = recommend_cuts(deck, data['cards'], data['stats'], active_rules, class_name=profession,
+                                      current_count=expected_count)
                 results.put(('cut_plan', (key, plan)))
             except Exception:
                 LOG.exception('Redraft cut planning failed')
-                results.put(('cut_plan', (key, {'current_count': len(deck), 'target_count': 30,
+                results.put(('cut_plan', (key, {'current_count': expected_count or len(deck), 'target_count': 30,
                                                 'recommendations': (), 'notes': ['暂时无法计算剔除建议。']})))
 
     Thread(target=tray.run, daemon=True).start()
@@ -2552,6 +2567,15 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
                 strategy_panel.show((90, 40, 1280, 720))
                 strategy_panel.refresh_clock()
                 strategy_topmost = strategy_panel.ensure_topmost()
+                guide_default_off = not strategy_panel.guide_enabled
+                strategy_panel.guide_button.invoke()
+                guide_overlay.update((90, 40, 1280, 720), {
+                    **position, 'own_hand': [dict(position['own_hand'][0], zone_position=1)],
+                    'opponent_hero': dict(position['opponent_hero'], entity_id=6),
+                }, {'status': 'ready', 'actions': [{'kind': 'play', 'source_entity_id': 3, 'target_id': 6}]})
+                guide_shown = strategy_panel.guide_enabled and bool(guide_overlay._key)
+                strategy_panel.guide_button.invoke()
+                guide_overlay.update(None, None, None)
                 discover_position = {**position, 'mana': 4, 'max_mana': 4, 'decision_ready': False,
                                      'opponent_hero': {**position['opponent_hero'], 'health': 6},
                                      'choice': {'kind': 'discover', 'options': [
@@ -2595,6 +2619,9 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
                           'history_count': history_count, 'draft_view_restored': panel.view_name == 'draft',
                           'portrait_available': bool(portrait), 'strategy_visible': bool(strategy_panel.visible),
                           'strategy_topmost': bool(strategy_topmost),
+                          'guide_default_off': guide_default_off, 'guide_shown': guide_shown,
+                          'guide_cleared': not strategy_panel.guide_enabled and not guide_overlay._key,
+                          'redraft_candidates': len(sample_cuts['candidates']),
                           'strategy_actions': [action['kind'] for action in suggestion['actions']],
                           'discover_displayed': displayed_discover, 'discover_options': len(discover['choice_rows']),
                           'discover_recommended': next((action['card_id'] for action in discover['actions']), None),
@@ -2680,12 +2707,16 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
                 left_click = root.state() == 'normal'
                 root.withdraw()
                 native_popup = win32.TrackPopupMenuEx
+                native_cursor = win32.GetCursorPos
                 try:
                     # Simulate Windows returning the first menu item, through
-                    # pystray's right-button notification handler.
+                    # pystray's right-button notification handler. The test
+                    # has no real popup or cursor on an isolated desktop.
+                    win32.GetCursorPos = lambda *_: True
                     win32.TrackPopupMenuEx = lambda *_: 1
                     tray._on_notify(0, win32.WM_RBUTTONUP)
                 finally:
+                    win32.GetCursorPos = native_cursor
                     win32.TrackPopupMenuEx = native_popup
                 root.after(225, lambda: verify(left_click))
 
@@ -2706,6 +2737,7 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
         overlay.close()
         mulligan_overlay.close()
         plague_overlay.close()
+        guide_overlay.close()
         if strategy_panel.hwnd:
             strategy_panel.close()
         if sidebar.hwnd:
@@ -2948,11 +2980,11 @@ def main():
         kernel.SetEvent.argtypes = (HANDLE,)
         kernel.WaitForSingleObject.argtypes = (HANDLE, DWORD)
         kernel.WaitForSingleObject.restype = DWORD
-        instance = kernel.CreateMutexW(None, False, r'Local\ArenaDraftCompanionLiveV3217')
+        instance = kernel.CreateMutexW(None, False, r'Local\ArenaDraftCompanionLiveV3220')
         if not instance:
             raise RuntimeError('无法创建竞技场助手实例。')
         already_running = get_last_error() == 183
-        activation = kernel.CreateEventW(None, False, False, r'Local\ArenaDraftCompanionPanelV3217')
+        activation = kernel.CreateEventW(None, False, False, r'Local\ArenaDraftCompanionPanelV3220')
         try:
             if already_running and activation and not args.start_in_tray:
                 kernel.SetEvent(activation)
