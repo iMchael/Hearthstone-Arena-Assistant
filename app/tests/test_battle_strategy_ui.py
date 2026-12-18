@@ -200,6 +200,20 @@ class BattleStrategyPanelTests(unittest.TestCase):
         self.panel.update(POSITION, PLAN)
         self.assertNotIn("2 费 · 暗影升腾者  模型 84 分", body_text(self.panel.body))
 
+    def test_spell_finish_shows_total_cost_target_and_resets(self):
+        observed = {**POSITION, "opponent_hero": {"health": 6, "armor": 1}}
+        plan = {"status": "ready", "strategy_cue": "法术斩杀，直击敌方英雄", "lethal": True,
+                "summary": "法术直伤 9 点 · 共用 6 费", "spell_damage": 9, "benefits": {"enemy_hero_damage": 9},
+                "actions": [{"kind": "play", "label": "打出石头 → 敌方英雄", "mana": 1}]}
+        self.panel.update(observed, plan)
+        rendered = " ".join(body_text(self.panel.body))
+        for snippet in ("法术斩杀", "法术直伤 9 点 · 共用 6 费", "对手血甲 7", "打出石头 → 敌方英雄 · 1 费"):
+            self.assertIn(snippet, rendered)
+        self.panel.update(observed, {**PLAN, "status": "ready", "spell_max": 3})
+        self.assertIn("手牌直伤可打 3 · 对手血甲 7", " ".join(body_text(self.panel.body)))
+        self.panel.update({**observed, "own_turn": False}, None)
+        self.assertNotIn("直伤", " ".join(body_text(self.panel.body)))
+
     def test_lethal_damage_is_shown_with_enemy_health_and_armor(self):
         self.panel.update({**POSITION, "opponent_hero": {"health": 13, "armor": 2}},
                           {**PLAN, "lethal": True, "benefits": {"enemy_hero_damage": 16}})

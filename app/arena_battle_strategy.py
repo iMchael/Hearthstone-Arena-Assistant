@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from functools import lru_cache
-from itertools import chain
+from itertools import chain, combinations
 import re
 from time import perf_counter
 
@@ -76,7 +76,11 @@ _RANDOM_DAMAGE_SUMMON = re.compile(r'(?:(吸血)[。.!])?造成[#$]?(\d+)点伤�
 _EN_RANDOM_DAMAGE_SUMMON = re.compile(r'(?:(lifesteal)[. ]+)?deal [#$]?(\d+) damage randomly split among all enemies'
                                       r'[. ]+summon (?:an?|one) (\d+)[- ]cost minion', re.I)
 _CLEAN = re.compile(r'<[^>]+>|\[x\]', re.I)
-_EN_DAMAGE = re.compile(r'deal (\d+) damage(?: to (an enemy minion|a minion|the enemy hero|an enemy|a character))?', re.I)
+_EN_DAMAGE = re.compile(r'deal [#$]?(\d+) damage(?: to (an enemy minion|a minion|the enemy hero|an enemy|a character))?', re.I)
+# These clauses leave the first hit unconditional. Never strip arbitrary
+# trailing text (random splits, replacement effects and discards matter).
+_AFTER_HIT = re.compile(r'(?:。发掘一个宝藏|。消耗\d+份残骸，在你的回合结束时将本牌移回你的手牌|，并使其冻结)$')
+_AFTER_HIT_EN = re.compile(r'(?:\. Excavate a treasure|\. Spend \d+ Corpses to return this to your hand at the end of your turn| and Freeze it)$', re.I)
 _LIFE_TAP = {'HERO_07bp', 'CS2_056'}
 _KEYWORDS = {'嘲讽': 'TAUNT', '圣盾': 'DIVINE_SHIELD', '突袭': 'RUSH', '冲锋': 'CHARGE',
              '连击': 'COMBO', '风怒': 'WINDFURY', '剧毒': 'POISONOUS', '吸血': 'LIFESTEAL',
@@ -198,12 +202,16 @@ def _effect(text, english):
         return Effect('transform', int(match[1]), 'minion', int(match[2]), grants=('taunt',) if match[3] else ())
     if match := _SILENCE.fullmatch(text):
         return Effect('silence', int(match[1] or 0), 'minion')
+    text = _AFTER_HIT.sub('', _RANK_REMINDER.sub('', text)).rstrip('。.!')
+    english = _AFTER_HIT_EN.sub('', english)
+    if _DAMAGE.fullmatch(area_text) and overload and not area_lifesteal:
+        text = area_text
     if text and not _COND.search(text):
         if match := _DAMAGE.fullmatch(text):
             target = match[1] or ''
             if '所有' not in target:
                 scope = 'minion' if '随从' in target else 'face' if '英雄' in target else 'enemy'
-                return Effect('damage', int(match[2].lstrip('#$')), scope)
+                return Effect('damage', int(match[2].lstrip('#$')), scope, extra=int(overload[1]) if overload else 0)
         if _DESTROY.fullmatch(text):
             return Effect('destroy', scope='minion')
         if match := _BOARD_BUFF.fullmatch(text):
@@ -1097,7 +1105,7 @@ def _played(line, option, own=None, enemy=None, hero=None, *, value, label=None,
                                                                 and not any(u.entity == unit.entity and 'taunt' in u.tags
                                                                             for u in new_enemy)),
                    overload=line.overload + option.weapon_overload
-                   + (option.effect.extra if option.effect.scope in AREA_SCOPES else 0))
+                   + (option.effect.extra if option.effect.role in {'damage', 'destroy'} else 0))
 
 
 def _targeted(option, units, *, allow_new=False):
@@ -1608,6 +1616,61 @@ def _friendly_lifesteal_lines(line, option, hero, synergy):
         yield planned
 
 
+def _can_hit_hero(option, hero, *, forecasting=False):
+    if (option.effect.role != 'damage' or option.effect.scope not in {'enemy', 'face'}
+            or not hero.health or hero.entity is None or not _damageable(hero)):
+        return False
+    if option.targets is None:
+        return option.effect.scope == 'face' or (forecasting and 'elusive' not in hero.tags)
+    return hero.entity in option.targets and 'elusive' not in hero.tags
+
+
+def _direct_hit(line, option, synergy=0):
+    hero = line.enemy_hero
+    hit = _hurt(hero, option.effect.amount)
+    face = 0 if 'divine_shield' in hero.tags else option.effect.amount
+    value = face * (1.2 if option.kind == 'POWER' else .84) if face else .65
+    reason = f'对敌方英雄造成 {face} 点伤害。' if face else '先打掉敌方英雄的圣盾。'
+    result = _played(line, option, hero=hit, value=value + synergy,
+                     label=f'{"使用" if option.kind == "POWER" else "打出"}{option.name} → 敌方英雄',
+                     reason=reason, target=hero.entity)
+    if option.kind == 'SPELL':
+        result.actions[-1]['spell_damage'] = face
+        if face > _effective_health(hero):
+            result.actions[-1]['spell_overkill'] = face - _effective_health(hero)
+    return result
+
+
+def _spell_finish(line):
+    """Check actual hand copies before the value beam can prune cheap burn."""
+    hero = line.enemy_hero
+    spells = [o for o in line.hand if o.kind == 'SPELL' and o.usable and o.cost <= line.mana
+              and o.play_error in {'', 'NONE'}
+              and _can_hit_hero(o, hero) and not o.effect.draw and o.effect.amount > 0]
+    if not spells:
+        return None, 0
+    # At most 2**10 subsets. A shield consumes the smallest hit first.
+    shield = 'divine_shield' in hero.tags
+    spells.sort(key=lambda o: (o.effect.amount if shield else 0, o.cost, o.index))
+    hp = _effective_health(hero)
+    best, route, maximum = None, (), 0
+    for size in range(1, len(spells) + 1):
+        for subset in combinations(spells, size):
+            cost = sum(o.cost for o in subset)
+            if cost > line.mana:
+                continue
+            total = sum(o.effect.amount for o in subset) - (subset[0].effect.amount if shield else 0)
+            maximum = max(maximum, total)
+            rank = cost, size, -total
+            if total >= hp and (best is None or rank < best):
+                best, route = rank, subset
+    if not route:
+        return None, maximum
+    for spell in route:
+        line = _direct_hit(line, spell)
+    return line, maximum
+
+
 def _choices(line, option, own_hero):
     if option.cost > line.mana or not option.usable or line.used_power and option.kind == 'POWER':
         return
@@ -1816,17 +1879,8 @@ def _choices(line, option, own_hero):
                           label=f'{"使用" if option.kind == "POWER" else "打出"}{option.name} → {victim.name}',
                           reason=reason + combo_reason, target=victim.entity,
                           priority=12 if urgent else 10 if hit.health == 0 and _key_enemy(victim) else None)
-        hero = line.enemy_hero
-        if (role == 'damage' and effect.scope != 'minion' and _damageable(hero) and hero.health is not None
-                and _targeted(option, (hero,)) and (effect.scope == 'face' or option.targets is not None or line.forecasting)):
-            hit = _hurt(hero, effect.amount)
-            if hit != hero:
-                face = _effective_health(hero) - _effective_health(hit)
-                value = face * (1.2 if option.kind == 'POWER' else .84) if face else .65
-                reason = f'对敌方英雄造成 {face} 点伤害。' if face else '先打掉敌方英雄的圣盾。'
-                yield _played(line, option, hero=hit, value=value + synergy,
-                              label=f'{"使用" if option.kind == "POWER" else "打出"}{option.name} → 敌方英雄',
-                              reason=reason, target=hero.entity)
+        if _can_hit_hero(option, line.enemy_hero, forecasting=line.forecasting):
+            yield _direct_hit(line, option, synergy)
         return
     if role == 'summon':
         occupants = _summoned(line.own, option)
@@ -2642,6 +2696,10 @@ def _plan_benefits(initial, end, combat, own_hero, metrics):
     projected_attacks = sum(action.get('face_damage', 0) for action in combat.actions)
     confirmed_damage = (max(before_hp - after_hp, before_hp - hp_before_attacks + projected_attacks)
                         if before_hp is not None and after_hp is not None and hp_before_attacks is not None else None)
+    if confirmed_damage is not None and end.enemy_hero.health == 0 and end.actions:
+        # Health clamps to zero, but the final spell still deals its full hit.
+        last = end.actions[-1]
+        confirmed_damage += last.get('spell_overkill', 0)
     health = combat.own_hero.health
     weapon_hits = [action['weapon_damage'] for action in (*end.actions, *combat.actions) if 'weapon_damage' in action]
     used_weapon = own_hero.weapon or combat.own_hero.weapon or weapon_hits or any(
@@ -2875,6 +2933,7 @@ def recommend_turn(position, cards, *, budget_seconds=.35):
     end = initial
     combat = CombatResult((), False, own, enemy, own_hero, enemy_hero)
     timed_out, status, choice_rows = False, 'waiting', None
+    spell_max = 0
     modal = position.get('choice') or {}
     if modal.get('kind') in {'effect', 'effect_target'}:
         status = modal['kind']
@@ -2890,7 +2949,11 @@ def recommend_turn(position, cards, *, budget_seconds=.35):
             if mana is None:
                 combat = _combat(end, own_hero)
             else:
-                end, combat, timed_out = _searched(end, own_hero, mana, next_mana, deadline)
+                finish, spell_max = _spell_finish(initial)
+                if finish:
+                    end, combat = finish, _combat(finish, own_hero)
+                else:
+                    end, combat, timed_out = _searched(end, own_hero, mana, next_mana, deadline)
         if combat.lethal:
             summary = '当前可见伤害足够斩杀，优先结束对局。'
         elif end.heal_pending:
@@ -2952,11 +3015,24 @@ def recommend_turn(position, cards, *, budget_seconds=.35):
                        and any(action.get('card_id') == option.card_id for action in actions[1:])), None)
         if payoff:
             strategy_cue = f'先吸血，回血后再出{payoff}'
+    spell_damage = sum(action.get('spell_damage', 0) for action in actions)
+    uncertain = bool(combat.lethal and spell_damage and initial.opponent_secret_count)
+    if status == 'ready' and combat.lethal and spell_damage:
+        pure = all('spell_damage' in action for action in actions)
+        strategy_cue = ('法术斩杀' if pure else '组合斩杀') + ('待确认' if uncertain else '，直击敌方英雄' if pure else '，按顺序出手')
+        summary = (f'法术直伤 {spell_damage} 点 · 共用 {mana - end.mana} 费'
+                   if pure else f'其中法术直伤 {spell_damage} 点。按顺序完成斩杀。')
+        if uncertain:
+            summary = f'预计法术直伤 {spell_damage} 点，对方有奥秘，先试探再判断。'
     result = {'status': status, 'summary': summary, 'actions': actions, 'next_turn': list(next_turn),
               'next_summary': next_summary, 'metrics': metrics, 'remaining_mana': end.mana if mana is not None else None,
-              'next_mana': next_mana, 'lethal': combat.lethal, 'timed_out': timed_out,
+              'next_mana': next_mana, 'lethal': combat.lethal and not uncertain, 'timed_out': timed_out,
+              'spell_damage': spell_damage, 'spell_max': spell_max,
               'strategy_cue': strategy_cue, 'next_strategy_cue': next_cue,
               'benefits': _plan_benefits(initial, end, combat, own_hero, metrics)}
+    if uncertain:
+        result['benefits']['estimated'] = True
+        result['next_summary'] = '奥秘结算后重新规划。'
     if choice_rows is not None:
         result['choice_rows'] = choice_rows
     if status == 'ready' and not (combat.lethal or timed_out) and mana is not None:

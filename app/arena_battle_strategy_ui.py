@@ -483,7 +483,7 @@ class BattleStrategyPanel:
             self._status = status
         self.refresh_clock()
 
-        current = self._lines(plan.get("actions")) if own_turn is True else ()
+        current = self._lines(plan.get("actions"), show_cost=bool(plan.get("spell_damage"))) if own_turn is True else ()
         next_turn = self._lines(plan.get("next_turn"), show_cost=True)
         markers, preferred = (), None
         continuation = ()
@@ -517,6 +517,13 @@ class BattleStrategyPanel:
             health, armor = enemy.get("health"), enemy.get("armor")
             if type(damage) in (int, float) and math.isfinite(damage) and type(health) is int and type(armor) is int:
                 summary = "\n".join(filter(None, (summary, f"可确认伤害 {damage:g} · 对手血甲 {health + armor}")))
+        elif (own_turn is True and not finished and not prompt and plan.get("status") == "ready"
+              and observed.get("decision_ready") is not False and plan.get("spell_max")
+              and not observed.get("opponent_secret_count")):
+            enemy = observed.get("opponent_hero") or {}
+            hp, armor = enemy.get("health"), enemy.get("armor")
+            if type(hp) is int and type(armor) is int:
+                summary = f"手牌直伤可打 {plan['spell_max']} · 对手血甲 {hp + armor}\n{summary}"
         next_summary = plan.get("next_summary")
         next_cue = plan.get("next_strategy_cue") if next_turn else None
         if next_cue == next_summary:

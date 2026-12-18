@@ -36,6 +36,11 @@ CARDS = {row['id']: row for row in (
     card('removal', '精准法术', 'SPELL', 2, text='对一个敌方随从造成3点伤害。'),
     card('CORE_EX1_309', '灵魂虹吸', 'SPELL', 4, text='消灭一个随从，为你的英雄恢复#3点生命值。'),
     card('bolt', '火焰法术', 'SPELL', 2, text='造成3点伤害。'),
+    card('WW_001t', '石头', 'SPELL', 1, text='造成$3点伤害。'),
+    card('WW_352', '自埋自收', 'SPELL', 3, text='造成$3点 伤害。发掘一个 宝藏。'),
+    card('VAC_427', '甜筒殡淇淋', 'SPELL', 2, text='造成$3点伤害。消耗3份残骸，在你的回合结束时将本牌移回你的手牌。'),
+    card('CS2_024', '寒冰箭', 'SPELL', 2, text='对一个角色造成$3点伤害，并使其冻结。'),
+    card('RLK_067', '堕落的灰烬使者', 'WEAPON', 6, 6, 3),
     card('CS2_029', '火球术', 'SPELL', 4, text='造成$6点伤害。'),
     card('EX1_066', '酸性沼泽软泥怪', 'MINION', 2, 3, 2),
     card('EX1_045', '上古看守者', 'MINION', 2, 4, 5, '无法攻击。'),
@@ -136,6 +141,58 @@ def weapon_position(*, hp=15, hero=None, board=None, opponent=None, hand_rows=No
 
 
 class BattleStrategyTests(unittest.TestCase):
+    def test_direct_spells_beat_weapon_and_recalculate_after_each_action(self):
+        spells = [dict(row, legal=True, legal_targets=(2, 10), play_error='NONE')
+                  for row in hand('WW_001t', 'WW_352', 'VAC_427')]
+        spells[2]['origin'] = 'generated'
+        for n, (mana, hp, total, cost) in enumerate(((7, 7, 9, 6), (6, 4, 6, 5), (3, 1, 3, 2))):
+            plan = strategy(mana=mana, own_hand=[*spells[n:], dict(entity_id=33, card_id='RLK_067')],
+                            opponent_hero={'entity_id': 2, 'health': hp, 'armor': 0})
+            self.assertTrue(plan['lethal'])
+            self.assertEqual(plan['spell_damage'], total)
+            self.assertEqual(plan['benefits']['enemy_hero_damage'], total)
+            self.assertEqual(plan['remaining_mana'], mana - cost)
+            self.assertIn('法术斩杀', plan['strategy_cue'])
+            self.assertEqual([a['target_id'] for a in plan['actions']], [2] * (3 - n))
+            self.assertFalse(plan['next_turn'])
+
+    def test_burn_uses_live_cost_duplicate_copies_and_armor_even_at_zero_search_budget(self):
+        rows = [dict(r, cost=1, legal_targets=[2]) for r in hand(*(['bolt'] * 8 + ['CS2_029', 'CS2_029']))]
+        view = position(mana=2, own_hand=rows, opponent_hero=dict(entity_id=2, health=10, armor=2),
+                        opponent_board=[minion(13, 4, 9, 'body', taunt=True)])
+        plan = recommend_turn(view, CARDS, budget_seconds=0)
+        self.assertTrue(plan['lethal'])
+        self.assertEqual([a['source_entity_id'] for a in plan['actions']], [28, 29])
+        view['opponent_hero']['armor'] = 3
+        short = recommend_turn(view, CARDS)
+        self.assertFalse(short['lethal'])
+        self.assertEqual(short['spell_max'], 12)
+
+    def test_no_false_burn_from_illegal_targets_shields_random_damage_or_unsettled_turns(self):
+        row = dict(hand('CS2_024')[0], legal_targets=[2])
+        view = position(own_hand=[row], opponent_hero=dict(entity_id=2, health=3))
+        self.assertTrue(strategy(**view)['lethal'])
+        for change in ({'mana': 1}, {'opponent_secret_count': 1}, {'own_turn': False}, {'decision_ready': False},
+                       {'own_hand': [dict(row, legal=False)]}, {'own_hand': [dict(row, legal_targets=[1, 3])]},
+                       {'own_hand': hand('bolt')}, {'own_hand': [dict(row, card_id='removal')]},
+                       *({'opponent_hero': dict(view['opponent_hero'], **{tag: True})}
+                         for tag in ('immune', 'elusive', 'divine_shield'))):
+            self.assertFalse(strategy(**{**view, **change})['lethal'], change)
+        for text in ('造成$3点伤害，随机分配到所有敌人身上。', '如果你有武器，造成$3点伤害。',
+                     '造成$3点伤害。如果没有随从，则改为造成1点伤害。'):
+            self.assertFalse(visible_card_effect(dict(type='SPELL', text=text)).role)
+
+    def test_spell_shield_break_and_mixed_damage(self):
+        spells = [dict(row, legal_targets=[2]) for row in hand('CS2_029', 'WW_001t')]
+        plan = strategy(own_hand=spells, opponent_hero=dict(entity_id=2, health=6, divine_shield=True))
+        self.assertTrue(plan['lethal'])
+        self.assertEqual([a['spell_damage'] for a in plan['actions']], [0, 6])
+        mixed = strategy(own_hand=spells[1:], own_board=[minion(10, 3, 3, 'body', can_attack=True, legal_targets=[2])],
+                         opponent_hero=dict(entity_id=2, health=6))
+        self.assertTrue(mixed['lethal'])
+        self.assertEqual(mixed['spell_damage'], 3)
+        self.assertEqual(mixed['benefits']['enemy_hero_damage'], 6)
+
     def test_next_turn_selects_real_target_and_then_fills_mana(self):
         plan = strategy(own_turn=False, mana=2, max_mana=5, next_mana=6,
                         own_hand=hand('CS2_029', 'EX1_066'), opponent_board=[minion(12, 6, 5, 'engine')])
