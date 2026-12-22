@@ -2,17 +2,17 @@
   "data": {
     "schema": 1,
     "repository": "iMchael/Hearthstone-Arena-Assistant",
-    "version": "3.23.0",
+    "version": "3.23.1",
     "revision": 1,
-    "notes": "新增 GitHub 版本提醒和一键更新，自动校验文件，保留设置与对局记录。",
+    "notes": "修复部分 Windows 发行版无法连接 GitHub 检查更新的问题，保留签名和完整性校验。",
     "exe": {
-      "size": 94413413,
-      "sha256": "c61fe1eb32e1c927554ae5f1cd306c682208255868fd09372a11026aa983e100"
+      "size": 94414494,
+      "sha256": "29fee3064cd73f74bbcc66496534a539deffe09991e581e812e67fd779e5e4f7"
     },
     "art": {
       "size": 313274368,
       "sha256": "1a081eeabdee003b9ae579659492439a992f01d8fb65104760c35ad59fbad9b5"
     }
   },
-  "signature": "CXmhyFku22KzQ/MezFQ3bpa7coC8fENlRLWumdSGPXmIJetjTXdDkc8OrdX04nhemDrpRB4/EQ8vr7Xw2vDTBg=="
+  "signature": "gXC9Uc7hhZfXsN29laFOytnPjOw9ZgC587P1H/6XmtjNvPiFRvlNUv/uWMbuwE0KKp02aNfD7mXKOj/D3zvbCw=="
 }

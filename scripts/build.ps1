@@ -4,7 +4,7 @@ param([string]$Python)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $app = Join-Path $root 'app'
-$releaseName = 'ArenaDraftCompanion-3.23.0'
+$releaseName = 'ArenaDraftCompanion-3.23.1'
 if (-not $Python) { $Python = Join-Path $root '.venv\Scripts\python.exe' }
 $Python = (Get-Item -LiteralPath $Python).FullName
 if ([Environment]::OSVersion.Platform -ne 'Win32NT') { throw 'Build the Windows EXE on Windows.' }
@@ -45,6 +45,16 @@ foreach ($name in @('vision_winrt.ps1', 'ocr_clipboard.ps1')) {
     $script = Join-Path $app $name
     if (-not (Test-Path -LiteralPath $script -PathType Leaf)) { throw "Missing Windows helper $name" }
     $arguments += @('--add-data', "$script;.")
+}
+# Include runtime-specific TLS data beside ssl.py without changing certificate checks.
+$tlsDir = & $Python -B -c 'from pathlib import Path; import ssl; print(Path(ssl.__file__).resolve().parent)'
+if ($LASTEXITCODE -ne 0 -or -not $tlsDir) { throw 'Cannot locate Python ssl module.' }
+$tlsFile = Join-Path $tlsDir 'codex-rejected-cas.pem'
+if (Test-Path -LiteralPath $tlsFile -PathType Leaf) {
+    $arguments += @('--add-data', ($tlsFile + ';.'))
+} elseif ((Test-Path -LiteralPath (Join-Path $tlsDir 'ssl.py') -PathType Leaf) -and
+          (Select-String -LiteralPath (Join-Path $tlsDir 'ssl.py') -SimpleMatch 'codex-rejected-cas.pem' -Quiet)) {
+    throw 'This Python ssl module requires codex-rejected-cas.pem.'
 }
 $arguments += (Join-Path $app 'arena_live.py')
 & $Python @arguments

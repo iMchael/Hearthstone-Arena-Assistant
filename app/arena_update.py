@@ -18,7 +18,7 @@ import urllib.request
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-VERSION = '3.23.0'
+VERSION = '3.23.1'
 REVISION = 1
 PUBLIC_KEY = 'po9EqBIqngDbjHgkCeTdCbZHLqNKTg/z4FMct9Anos8='
 REPOSITORY = 'iMchael/Hearthstone-Arena-Assistant'

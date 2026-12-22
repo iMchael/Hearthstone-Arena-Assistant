@@ -2776,6 +2776,7 @@ def main():
     checks.add_argument('--check-stat-import', type=Path, help=argparse.SUPPRESS)
     checks.add_argument('--check-history-export', type=Path, help=argparse.SUPPRESS)
     checks.add_argument('--check-startup', action='store_true', help=argparse.SUPPRESS)
+    checks.add_argument('--check-updates', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--startup-draft-fixture', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--check-deck-logs', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--quick-scan', action='store_true', help=argparse.SUPPRESS)
@@ -2786,6 +2787,21 @@ def main():
     args = parser.parse_args()
     if args.write_result is not None:
         args.write_result = args.write_result.resolve()
+    if args.check_updates:
+        if args.write_result is None:
+            parser.error('--check-updates needs --write-result')
+        data, _ = arena_update.check()
+        report = {'current': arena_update.display_version(),
+                  'latest': arena_update.display_version(data['version'], data['revision']),
+                  'available': arena_update.newer(data), 'sha256': data['exe']['sha256']}
+        args.write_result.write_text(json.dumps(report, indent=2), encoding='utf-8')
+        return
+    if args.check_startup:
+        # Exercise packaged TLS dependencies without requiring network access.
+        import ssl
+        context = ssl.create_default_context()
+        if not context.check_hostname or context.verify_mode != ssl.CERT_REQUIRED:
+            raise RuntimeError('HTTPS 证书验证不可用。')
     enable_physical_pixels()
     snapshot = arena_data.load_data(ROOT, cache_dir=HOME)
     if args.check_stat_import is not None:
@@ -3064,7 +3080,7 @@ if __name__ == '__main__':
     except Exception as error:
         import sys
 
-        diagnostics = ('--check-startup', '--check-image', '--check-history', '--check-review', '--check-battle',
+        diagnostics = ('--check-startup', '--check-updates', '--check-image', '--check-history', '--check-review', '--check-battle',
                        '--check-deck-screen', '--check-cuts', '--check-prediction',
                        '--check-strategy', '--check-stat-import')
         if any(flag in sys.argv for flag in diagnostics) and '--write-result' in sys.argv:
