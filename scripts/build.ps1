@@ -4,7 +4,7 @@ param([string]$Python)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $app = Join-Path $root 'app'
-$releaseName = 'ArenaDraftCompanion-3.22.1'
+$releaseName = 'ArenaDraftCompanion-3.23.0'
 if (-not $Python) { $Python = Join-Path $root '.venv\Scripts\python.exe' }
 $Python = (Get-Item -LiteralPath $Python).FullName
 if ([Environment]::OSVersion.Platform -ne 'Win32NT') { throw 'Build the Windows EXE on Windows.' }
@@ -29,6 +29,9 @@ $arguments = @(
     '--copy-metadata', 'xlrd',
     '--copy-metadata', 'openpyxl',
     '--copy-metadata', 'XlsxWriter',
+    '--hidden-import', 'cryptography.hazmat.primitives.asymmetric.ed25519',
+    '--hidden-import', 'cryptography.hazmat.bindings._rust',
+    '--hidden-import', '_cffi_backend',
     '--exclude-module', 'numpy'
 )
 $icon = Join-Path $root 'assets\arena-app.ico'

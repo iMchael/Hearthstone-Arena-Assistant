@@ -8,6 +8,7 @@
 | Pillow | 卡图、截图和界面资源 | [Pillow](https://github.com/python-pillow/Pillow) |
 | pystray、six | 托盘和兼容模块 | [pystray 0.19.5](https://github.com/moses-palmer/pystray/tree/v0.19.5) · [six](https://github.com/benjaminp/six) |
 | openpyxl、et_xmlfile、xlrd、XlsxWriter | Excel 读写 | [openpyxl](https://pypi.org/project/openpyxl/) · [et_xmlfile](https://pypi.org/project/et-xmlfile/) · [xlrd](https://pypi.org/project/xlrd/) · [XlsxWriter](https://xlsxwriter.readthedocs.io/) |
+| cryptography、cffi、pycparser | 更新清单签名、验签及依赖 | [cryptography](https://pypi.org/project/cryptography/) · [cffi](https://pypi.org/project/cffi/) · [pycparser](https://pypi.org/project/pycparser/) |
 | PyInstaller 及其构建依赖 | 生成独立 EXE | [PyInstaller 许可](https://pyinstaller.org/en/stable/license.html) |
 | xlwt | 生成测试数据 | [xlwt](https://pypi.org/project/xlwt/) |
 

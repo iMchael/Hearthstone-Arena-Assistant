@@ -18,6 +18,8 @@ import time
 from PIL import Image, ImageDraw
 
 import arena_data
+import arena_update
+from arena_update_controller import UpdateController
 from arena_capture import (GameCapture, GameWindowLocator, candidate_at, enable_physical_pixels,
                            fingerprint, foreground_handle, offer_change_columns, offer_fingerprint,
                            pointer_state, sidebar_box)
@@ -1172,7 +1174,7 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
     from arena_vision import Recognizer
 
     configure_runtime_log()
-    LOG.info('assistant_started version=3.22.1 check=%s', startup_check is not None)
+    LOG.info('assistant_started version=%s check=%s', arena_update.display_version(), startup_check is not None)
     try:
         history = ArenaHistory(HOME / 'history.sqlite3')
     except (OSError, sqlite3.Error, ValueError):
@@ -1343,7 +1345,11 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
             # A cold Battle.net client may ignore the first command while starting.
             launch_retry = root.after(8000, retry_hearthstone_launch)
 
+    updater = UpdateController(root, busy=lambda: (loading or watcher.battle_active.is_set()
+                               or watcher.draft_active.is_set() or tracker.phase == 'redraft_edit'),
+                               quit_app=lambda: commands.put(('quit', None)))
     panel = ArenaWindow(root, lambda: snapshot, manual_rank, rules=rules,
+                        check_updates=updater.manual, update_version=arena_update.display_version(),
                         refresh=lambda: update_snapshot(lambda: arena_data.refresh_data(ROOT, cache_dir=HOME)),
                         import_stats=lambda path: update_snapshot(lambda: arena_data.import_stats(path, ROOT, cache_dir=HOME)),
                         ocr=recognize_clipboard, state_path=HOME / 'draft.json',
@@ -1384,6 +1390,7 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
         pystray.MenuItem('刷新数据', send('refresh'), enabled=lambda _: not loading),
         pystray.MenuItem('导入统计表（Excel / CSV）', send('import'), enabled=lambda _: not loading),
         pystray.MenuItem('导出近 14 天对局 Excel', send('export_history'), enabled=lambda _: history is not None),
+        pystray.MenuItem('检查更新…', send('check_updates')),
         pystray.Menu.SEPARATOR, pystray.MenuItem('退出', send('quit'))))
 
     def start_update(action):
@@ -1879,6 +1886,9 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
                 sidebar.close()
                 root.destroy()
                 return
+            if action == 'check_updates':
+                updater.manual()
+                continue
             if action == 'panel':
                 _show_panel(root)
                 continue
@@ -2728,8 +2738,12 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
         schedule_repeating(root, 45, 'tray commands', pump_commands)
         schedule_repeating(root, 24, 'pointer sampling', watch_pointer)
         schedule_repeating(root, 250, 'battle turn clock', strategy_panel.refresh_clock)
+        if startup_check is None:
+            schedule_repeating(root, 150, 'software updates', updater.tick)
+            root.after(150, arena_update.signal_started, root)
         root.mainloop()
     finally:
+        updater.dismiss()
         watcher.stop.set()
         if history_worker is not None:
             history_worker.join(timeout=1)
@@ -2745,6 +2759,10 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
 
 
 def main():
+    if sys.argv[1:2] == ['--apply-update']:
+        if len(sys.argv) not in (3, 4) or sys.argv[3:] not in ([], ['--start-in-tray']):
+            raise SystemExit(2)
+        raise SystemExit(arena_update.run_worker(sys.argv[2], len(sys.argv) == 4))
     parser = argparse.ArgumentParser()
     checks = parser.add_mutually_exclusive_group()
     checks.add_argument('--check-image', type=Path, help=argparse.SUPPRESS)
@@ -2980,11 +2998,12 @@ def main():
         kernel.SetEvent.argtypes = (HANDLE,)
         kernel.WaitForSingleObject.argtypes = (HANDLE, DWORD)
         kernel.WaitForSingleObject.restype = DWORD
-        instance = kernel.CreateMutexW(None, False, r'Local\ArenaDraftCompanionLiveV3221')
+        instance_id = arena_update.VERSION.replace('.', '') + 'R' + str(arena_update.REVISION)
+        instance = kernel.CreateMutexW(None, False, r'Local\ArenaDraftCompanionLiveV' + instance_id)
         if not instance:
             raise RuntimeError('无法创建竞技场助手实例。')
         already_running = get_last_error() == 183
-        activation = kernel.CreateEventW(None, False, False, r'Local\ArenaDraftCompanionPanelV3221')
+        activation = kernel.CreateEventW(None, False, False, r'Local\ArenaDraftCompanionPanelV' + instance_id)
         try:
             if already_running and activation and not args.start_in_tray:
                 kernel.SetEvent(activation)
@@ -3053,6 +3072,10 @@ if __name__ == '__main__':
                 json.dumps({'error': str(error)}, ensure_ascii=False), encoding='utf-8')
         elif '--check-history-export' in sys.argv:
             raise SystemExit(2) from error
+        elif '--apply-update' in sys.argv:
+            show_error('助手更新未完成', str(error))
+        elif os.environ.get('ARENA_UPDATE_RESUME'):
+            raise SystemExit(1) from error
         else:
             show_error('竞技场助手启动失败', str(error))
         raise SystemExit(1) from error

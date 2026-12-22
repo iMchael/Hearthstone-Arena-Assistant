@@ -1,9 +1,11 @@
 """End-to-end checks against the shipped, real 37.2 data snapshot."""
 
 from collections import Counter
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import arena_data
 from arena_ocr import match_columns
@@ -17,7 +19,10 @@ class PackagedDataTests(unittest.TestCase):
         cls.cache = TemporaryDirectory()
         cls.addClassCleanup(cls.cache.cleanup)
         entry = Path(__file__).resolve().parents[1]
-        cls.snapshot = arena_data.load_data(base_dir=entry, cache_dir=Path(cls.cache.name))
+        # Inspect the bundled 37.2 snapshot on its observation date. The runtime
+        # expiry policy is tested separately, including the first stale day.
+        with patch.object(arena_data, '_today', return_value=date(2026, 12, 7)):
+            cls.snapshot = arena_data.load_data(base_dir=entry, cache_dir=Path(cls.cache.name))
         cls.cards = cls.snapshot['cards']
         cls.card_map = {row['id']: row for row in cls.cards}
         cls.stats = cls.snapshot['stats']
@@ -29,6 +34,15 @@ class PackagedDataTests(unittest.TestCase):
         self.assertEqual(len(self.cards), len(self.card_map))
         self.assertEqual(self.card_map['BE_090']['pool_status'], 'removed')
         self.assertGreater(len(self.rules), 12)
+
+    def test_packaged_statistics_expire_after_fourteen_days(self):
+        entry = Path(__file__).resolve().parents[1]
+        for day, expected in ((21, True), (22, False)):
+            with self.subTest(day=day), patch.object(arena_data, '_today', return_value=date(2026, 12, day)):
+                snapshot = arena_data.load_data(base_dir=entry, cache_dir=Path(self.cache.name))
+                self.assertEqual(any(row.get('win_rate') is not None for row in snapshot['stats']), expected)
+                if not expected:
+                    self.assertEqual(snapshot['metadata']['sources']['hsreplay']['status'], 'stale')
 
     def test_verified_chinese_names_resolve_in_order(self):
         columns = [['克 苏 恩，帝 国 之 眼'], ['弗蕾亚，翡翠构筑师'], ['时空领主戴欧斯']]

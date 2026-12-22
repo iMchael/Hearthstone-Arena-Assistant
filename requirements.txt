@@ -5,3 +5,6 @@ openpyxl==3.1.5
 et_xmlfile==2.0.0
 xlrd==2.0.2
 XlsxWriter==3.2.9
+cryptography==51.0.1
+cffi==2.1.1
+pycparser==3.12

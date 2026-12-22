@@ -1,0 +1,18 @@
+{
+  "data": {
+    "schema": 1,
+    "repository": "iMchael/Hearthstone-Arena-Assistant",
+    "version": "3.23.0",
+    "revision": 1,
+    "notes": "新增 GitHub 版本提醒和一键更新，自动校验文件，保留设置与对局记录。",
+    "exe": {
+      "size": 94413413,
+      "sha256": "c61fe1eb32e1c927554ae5f1cd306c682208255868fd09372a11026aa983e100"
+    },
+    "art": {
+      "size": 313274368,
+      "sha256": "1a081eeabdee003b9ae579659492439a992f01d8fb65104760c35ad59fbad9b5"
+    }
+  },
+  "signature": "CXmhyFku22KzQ/MezFQ3bpa7coC8fENlRLWumdSGPXmIJetjTXdDkc8OrdX04nhemDrpRB4/EQ8vr7Xw2vDTBg=="
+}
