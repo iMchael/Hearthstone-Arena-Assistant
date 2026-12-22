@@ -1,0 +1,49 @@
+name: Package macOS
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            cpu: arm64
+            arch: arm64
+          - runner: macos-15-intel
+            cpu: x86_64
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: ${{ matrix.arch }}
+      - name: Check target and desktop frameworks
+        run: |
+          test "$(uname -m)" = "${{ matrix.cpu }}"
+          python -c 'import tkinter, ssl, platform; print(platform.platform(), tkinter.TkVersion); ssl.create_default_context()'
+          python -m pip install --only-binary=:all: -r requirements-macos.txt
+          python -c 'import tkinter as tk, AppKit, Quartz, Vision, PIL, nacl.signing; r=tk.Tk(); r.update(); r.destroy()'
+          git lfs pull --include=app/data/card-strips.sqlite3
+          PYTHONPATH=app python -B -m unittest discover -s app/tests -p test_apple_capture.py -v
+      - name: Build and run packaged application
+        if: hashFiles('app/arena_mac.py') != ''
+        run: |
+          PYTHONPATH=app python -B -m unittest discover -s app/tests -p test_mac.py -v
+          PYTHONPATH=app python -B -u -c "import faulthandler, arena_mac; faulthandler.dump_traceback_later(35, exit=True); arena_mac.main()" --check-startup --verify-feed release/update.json --write-result "$RUNNER_TEMP/source-startup.json"
+          cat "$RUNNER_TEMP/source-startup.json"
+          python scripts/build_macos.py
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('dist/*.zip') != ''
+        with:
+          name: macos-${{ matrix.cpu }}
+          path: dist/*.zip
+          if-no-files-found: error
+          compression-level: 0

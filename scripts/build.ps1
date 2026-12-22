@@ -4,10 +4,14 @@ param([string]$Python)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $app = Join-Path $root 'app'
-$releaseName = 'ArenaDraftCompanion-3.23.1'
+$releaseName = 'ArenaDraftCompanion-3.24.0'
 if (-not $Python) { $Python = Join-Path $root '.venv\Scripts\python.exe' }
 $Python = (Get-Item -LiteralPath $Python).FullName
 if ([Environment]::OSVersion.Platform -ne 'Win32NT') { throw 'Build the Windows EXE on Windows.' }
+
+$bits = & $Python -B -c 'import struct; print(8 * struct.calcsize("P"))'
+if ($LASTEXITCODE -ne 0 -or $bits -notin @('32','64')) { throw 'Cannot determine Python architecture.' }
+if ($bits -eq '32') { $releaseName += '-x86' }
 
 $catalog = 'data\catalog.sqlite3'
 if (-not (Test-Path -LiteralPath (Join-Path $app $catalog) -PathType Leaf)) {
@@ -29,11 +33,19 @@ $arguments = @(
     '--copy-metadata', 'xlrd',
     '--copy-metadata', 'openpyxl',
     '--copy-metadata', 'XlsxWriter',
-    '--hidden-import', 'cryptography.hazmat.primitives.asymmetric.ed25519',
-    '--hidden-import', 'cryptography.hazmat.bindings._rust',
     '--hidden-import', '_cffi_backend',
     '--exclude-module', 'numpy'
 )
+if ($bits -eq '32') {
+    & $Python -B -c 'from nacl.signing import VerifyKey'
+    $arguments += @('--hidden-import', 'nacl.signing', '--hidden-import', 'nacl._sodium', '--exclude-module', 'cryptography')
+} else {
+    & $Python -B -c 'from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey'
+    $arguments += @('--hidden-import', 'cryptography.hazmat.primitives.asymmetric.ed25519',
+                    '--hidden-import', 'cryptography.hazmat.bindings._rust', '--exclude-module', 'nacl')
+}
+if ($LASTEXITCODE -ne 0) { throw 'Install the requirements matching this Python architecture.' }
+$arguments += @('--exclude-module', 'arena_apple_capture')
 $icon = Join-Path $root 'assets\arena-app.ico'
 if (Test-Path -LiteralPath $icon -PathType Leaf) { $arguments += @('--icon', $icon) }
 $dataFiles = @($catalog, 'data\opening-stats.json', 'data\card-strips.sqlite3', 'data\battle-card-labels.json.gz', 'data\ranked-meta.json', 'data\counter-rules.json', 'data\counter-features.json.gz')

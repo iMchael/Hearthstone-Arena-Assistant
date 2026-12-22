@@ -14,6 +14,13 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 @lru_cache(maxsize=32)
 def _font(size, chinese=False):
+    if os.name != "nt":
+        for filename in ("PingFang.ttc", "STHeiti Medium.ttc") if chinese else ("Helvetica.ttc", "HelveticaNeue.ttc"):
+            try:
+                return ImageFont.truetype("/System/Library/Fonts/" + filename, size)
+            except OSError:
+                continue
+        return ImageFont.load_default(size=size)
     fonts = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
     for name in ("msyh.ttc", "simhei.ttf") if chinese else ("seguisb.ttf", "arialbd.ttf"):
         try:

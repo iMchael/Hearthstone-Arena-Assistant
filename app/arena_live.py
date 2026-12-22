@@ -20,9 +20,11 @@ from PIL import Image, ImageDraw
 import arena_data
 import arena_update
 from arena_update_controller import UpdateController
-from arena_capture import (GameCapture, GameWindowLocator, candidate_at, enable_physical_pixels,
-                           fingerprint, foreground_handle, offer_change_columns, offer_fingerprint,
-                           pointer_state, sidebar_box)
+if sys.platform == 'win32':
+    from arena_capture import (GameCapture, GameWindowLocator, candidate_at, enable_physical_pixels,
+                               fingerprint, foreground_handle, offer_change_columns, offer_fingerprint,
+                               pointer_state, sidebar_box)
+    from arena_windows import launch_hearthstone, pick_statistics_file, show_error
 from arena_constructed import (CONSTRUCTED_SCENES, ClientContext, ConstructedReader, collection_deck,
                                pending_ranked_deck, ranked_deck)
 from arena_deck_model import make_deck_model
@@ -30,7 +32,6 @@ from arena_draft_tracking import DraftTracker
 from arena_log import ArenaLogReader, REDRAFT_PICKS, REDRAFT_TARGET
 from arena_opening import hero_recommendations, legendary_recommendations
 from arena_rules import build_rules
-from arena_windows import launch_hearthstone, pick_statistics_file, show_error
 from scoring import rank_offers
 
 
@@ -2791,9 +2792,10 @@ def main():
         if args.write_result is None:
             parser.error('--check-updates needs --write-result')
         data, _ = arena_update.check()
-        report = {'current': arena_update.display_version(),
+        report = {'current': arena_update.display_version(), 'platform': arena_update.target(),
                   'latest': arena_update.display_version(data['version'], data['revision']),
-                  'available': arena_update.newer(data), 'sha256': data['exe']['sha256']}
+                  'available': arena_update.newer(data),
+                  'sha256': data.get(arena_update.target(), {}).get('sha256')}
         args.write_result.write_text(json.dumps(report, indent=2), encoding='utf-8')
         return
     if args.check_startup:

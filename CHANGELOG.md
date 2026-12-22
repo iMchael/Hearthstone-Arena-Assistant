@@ -1,5 +1,12 @@
 # 更新记录
 
+## 3.24.0
+
+- 新增 Windows 32 位、Apple 芯片 Mac 和 Intel Mac 版本。更新时按平台和处理器选择对应文件。
+- 首页提供 Windows 10 / 11 64 位、Windows 10 32 位、Mac Apple 芯片和 Mac Intel 四个下载入口。请按[分平台说明](docs/PLATFORMS.md)选择安装包。
+- Mac 版使用本机 Vision 识别文字。启用画面识别需授权屏幕录制。当前采用 ad hoc 签名，尚未通过 Apple 公证。
+- [本次验证记录](logs/3.24.0-verification.md) · [更新说明](docs/UPDATES.md)
+
 ## 3.23.1
 
 - 修复部分 Windows 发行版无法连接 GitHub 检查更新的问题，保留签名和完整性校验。

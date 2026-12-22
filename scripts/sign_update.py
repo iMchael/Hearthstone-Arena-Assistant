@@ -1,4 +1,4 @@
-"""Sign the staged Windows distribution. Keep the publisher key outside it."""
+"""Sign the four staged application packages using the Windows publisher account."""
 
 import argparse
 import ast
@@ -9,8 +9,11 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import plistlib
 import re
+import struct
 import tempfile
+import zipfile
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
@@ -102,6 +105,27 @@ def _artifact(path: Path, magic: bytes, max_mib: int) -> dict:
     return {'size': size, 'sha256': digest}
 
 
+def _windows(path: Path, machine: int):
+    with path.open('rb') as f:
+        f.seek(60)
+        f.seek(struct.unpack('<I', f.read(4))[0])
+        if f.read(6) != b'PE\x00\x00' + struct.pack('<H', machine):
+            raise SystemExit(f'Unexpected Windows CPU: {path.name}')
+    return _artifact(path, b'MZ', 512)
+
+
+def _mac(path: Path, version: str, cpu: int):
+    prefix = 'ArenaDraftCompanion.app/Contents/'
+    with zipfile.ZipFile(path) as z:
+        meta = plistlib.loads(z.read(prefix + 'Info.plist'))
+        if meta.get('CFBundleShortVersionString') != version or meta.get('CFBundleExecutable') != 'ArenaDraftCompanion':
+            raise SystemExit(f'Unexpected Mac bundle version: {path.name}')
+        with z.open(prefix + 'MacOS/ArenaDraftCompanion') as exe:
+            if exe.read(8) != struct.pack('<II', 0xfeedfacf, cpu):
+                raise SystemExit(f'Unexpected Mac CPU: {path.name}')
+    return _artifact(path, b'PK\x03\x04', 1024)
+
+
 def sign(root: Path, notes: str, key: Ed25519PrivateKey) -> None:
     if not notes.strip() or len(notes) > 1000:
         raise SystemExit('Release notes must contain 1 to 1000 characters.')
@@ -115,7 +139,10 @@ def sign(root: Path, notes: str, key: Ed25519PrivateKey) -> None:
         'version': version,
         'revision': revision,
         'notes': notes,
-        'exe': _artifact(release / f'ArenaDraftCompanion-{version}.exe', b'MZ', 512),
+        'exe': _windows(release / f'ArenaDraftCompanion-{version}.exe', 0x8664),
+        'windows_x86': _windows(release / f'ArenaDraftCompanion-{version}-x86.exe', 0x014c),
+        'macos_arm64': _mac(release / f'ArenaDraftCompanion-{version}-macos-arm64.zip', version, 0x0100000c),
+        'macos_x86_64': _mac(release / f'ArenaDraftCompanion-{version}-macos-x86_64.zip', version, 0x01000007),
         'art': _artifact(release / 'data' / 'card-art.sqlite3', b'SQLite format 3\x00', 1024),
     }
     payload = json.dumps(data, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')

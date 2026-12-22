@@ -1,5 +1,9 @@
 # 开发与打包
 
+## 分平台构建
+
+此处的 PowerShell 示例用于 Windows 64 位版。Windows 32 位请使用 32 位 Python 配合 `requirements-win32.txt`。在 Mac 上使用与目标处理器一致的 Python，安装 `requirements-macos.txt` 后，运行 `python scripts/build_macos.py`。两种 Mac 版本需要分别构建。平台要求与验证范围见[分平台说明](PLATFORMS.md)。
+
 ## 测试
 
 使用 Windows 和装有 Tkinter 的 64 位 Python 3.12。完整套件使用 `app/data/` 中的卡库、离线快照和相关资源。源码检查模式可在未导入资源时运行。
@@ -28,7 +32,7 @@ py -3.12 -m venv .venv
 .\scripts\build.ps1
 ```
 
-`build.ps1` 根据本地工作树定位文件，将新构建写到 `dist/ArenaDraftCompanion-3.23.1.exe`。本地发行件及 SHA-256 校验值保存在 `release/`。使用其他环境时可用 `-Python` 传入 Python 可执行文件路径。生成的二进制哈希会受到 Python、底层库和打包环境影响。
+`build.ps1` 根据本地工作树定位文件，将新构建写到 `dist/ArenaDraftCompanion-3.24.0.exe`。本地发行件及 SHA-256 校验值保存在 `release/`。使用其他环境时可用 `-Python` 传入 Python 可执行文件路径。生成的二进制哈希会受到 Python、底层库和打包环境影响。
 
 有关更新清单、签名与发布验证，请参阅[自动更新说明](UPDATES.md)。
 

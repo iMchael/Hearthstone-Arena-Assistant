@@ -2,17 +2,29 @@
   "data": {
     "schema": 1,
     "repository": "iMchael/Hearthstone-Arena-Assistant",
-    "version": "3.23.1",
+    "version": "3.24.0",
     "revision": 1,
-    "notes": "修复部分 Windows 发行版无法连接 GitHub 检查更新的问题，保留签名和完整性校验。",
+    "notes": "新增 Windows 32 位、Apple 芯片 Mac 和 Intel Mac 版本。更新时按平台和处理器选择对应文件。",
     "exe": {
-      "size": 94414494,
-      "sha256": "29fee3064cd73f74bbcc66496534a539deffe09991e581e812e67fd779e5e4f7"
+      "size": 94427916,
+      "sha256": "ac5429015e171ccdb3ef23fb3e76f20d0d1fba2e2e087f7c485e92440910aedb"
+    },
+    "windows_x86": {
+      "size": 82532439,
+      "sha256": "2ef9d25acc3c2b060882e4c1a195164a1f39124369f5f60f5035b001cd29a33c"
+    },
+    "macos_arm64": {
+      "size": 82959644,
+      "sha256": "a95f94c6204599d89b37c93d1df0879f83136660d09a3bae4a38ac16dae5a5c7"
+    },
+    "macos_x86_64": {
+      "size": 84443236,
+      "sha256": "eaab7cbfb863024caf03358c9d351650955cc501a66c693d28699d96eb28d11b"
     },
     "art": {
       "size": 313274368,
       "sha256": "1a081eeabdee003b9ae579659492439a992f01d8fb65104760c35ad59fbad9b5"
     }
   },
-  "signature": "gXC9Uc7hhZfXsN29laFOytnPjOw9ZgC587P1H/6XmtjNvPiFRvlNUv/uWMbuwE0KKp02aNfD7mXKOj/D3zvbCw=="
+  "signature": "pRnE2DdQZ1BMUwcrLaYnCdYg+iqExm7/+FZsTTUKPn8opLl5oCg8dE1vh65ElA2+MgLE+4elk6JACICP1AD8Cg=="
 }

@@ -142,7 +142,10 @@ class FloatingPlacement:
             self._grips.append(grip)
 
     def _bind(self, widget, direction, cursor):
-        widget.configure(cursor=cursor)
+        try:
+            widget.configure(cursor=cursor)
+        except tk.TclError:
+            widget.configure(cursor="arrow")
         widget.bind("<ButtonPress-1>", lambda event: self._begin(event, direction), add="+")
         widget.bind("<B1-Motion>", self._motion, add="+")
         widget.bind("<ButtonRelease-1>", self._release, add="+")

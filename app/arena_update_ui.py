@@ -14,6 +14,10 @@ def _size(count):
 
 
 class UpdateDialog:
+    install_label = "自动更新"
+    offer_help = "更新完成后助手会自动重启，保留你的设置和对局记录。"
+    progress_help = "下载完成后将校验安装包并自动重启助手。"
+
     def __init__(self, root, *, on_install, on_close, on_retry, on_cancel):
         self.root = root
         self.on_install = on_install
@@ -100,14 +104,14 @@ class UpdateDialog:
     def show_offer(self, current, latest, notes, size_bytes):
         size = f"   ·   下载 {_size(size_bytes)}" if size_bytes else ""
         self._page("offer", f"发现新版本 {latest}", f"当前版本 {current}   ·   GitHub{size}",
-                   dismiss="稍后", action=("自动更新", self.on_install))
+                   dismiss="稍后", action=(self.install_label, self.on_install))
         if notes.strip():
             self._details(notes)
-        self._label("更新完成后助手会自动重启，保留你的设置和对局记录。").pack(fill="x", pady=(12, 0))
+        self._label(self.offer_help).pack(fill="x", pady=(12, 0))
 
     def show_progress(self, done, total):
         if self.state != "progress":
-            self._page("progress", "正在下载更新", "下载完成后将校验安装包并自动重启助手。",
+            self._page("progress", "正在下载更新", self.progress_help,
                        dismiss="取消下载")
             self.bar = ttk.Progressbar(self.body)
             self.bar.pack(fill="x", pady=(15, 4))

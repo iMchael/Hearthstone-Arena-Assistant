@@ -14,10 +14,10 @@ LOG = logging.getLogger(__name__)
 
 
 class UpdateController:
-    def __init__(self, root, *, busy, quit_app):
+    def __init__(self, root, *, busy, quit_app, dialog_type=None):
         self.root, self.busy, self.quit_app = root, busy, quit_app
-        self.dialog = UpdateDialog(root, on_install=self.install, on_close=self.dismiss,
-                                   on_retry=self.manual, on_cancel=self.dismiss)
+        self.dialog = (dialog_type or UpdateDialog)(root, on_install=self.install, on_close=self.dismiss,
+                                                    on_retry=self.manual, on_cancel=self.dismiss)
         self.exe = Path(sys.executable)
         self.frozen = getattr(sys, 'frozen', False)
         self.current = update.display_version()
@@ -33,7 +33,8 @@ class UpdateController:
         try:
             data, raw = update.check()
             size = data['exe']['size']
-            if update.newer(data) and self.frozen and update.missing_art(self.exe, data):
+            if (update.newer(data) and self.frozen and sys.platform == 'win32'
+                    and update.missing_art(self.exe, data)):
                 size += data['art']['size']
             self.events.put((token, 'result', (data, raw, size)))
         except update.UpdateError as error:

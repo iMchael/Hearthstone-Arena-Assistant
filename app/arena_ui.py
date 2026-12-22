@@ -1,4 +1,4 @@
-"""Windows-friendly drafting window. The ranker and data loaders are injected."""
+"""Desktop drafting window. The ranker and data loaders are injected."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import json
 import os
 import queue
 import re
+import sys
 import tempfile
 import threading
 import unicodedata
@@ -388,7 +389,7 @@ class ArenaWindow:
                 menu.add_command(label=caption, command=action)
         if self.hide_panel:
             menu.add_separator()
-            menu.add_command(label="收进托盘", command=self.hide_panel)
+            menu.add_command(label="隐藏主面板" if sys.platform == "darwin" else "收进托盘", command=self.hide_panel)
         tools.configure(menu=menu)
         tools.pack(side="right")
         if self.launch_game:
@@ -659,7 +660,9 @@ class ArenaWindow:
     def _scroll(self, event):
         if str(event.widget).startswith(str(self.canvas)):
             self.card_hover.hide()
-            self.canvas.yview_scroll(-int(event.delta / 120), "units")
+            if event.delta:
+                ticks = max(1, abs(event.delta) // 120)
+                self.canvas.yview_scroll(-ticks if event.delta > 0 else ticks, "units")
 
     def _toggle_top(self):
         self.root.attributes("-topmost", self.top.get())

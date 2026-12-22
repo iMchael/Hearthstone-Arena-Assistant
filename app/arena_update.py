@@ -5,6 +5,7 @@ import hashlib
 import http.client
 import json
 import os
+import platform
 from pathlib import Path
 import re
 import shutil
@@ -15,10 +16,7 @@ import time
 import urllib.parse
 import urllib.request
 
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-
-VERSION = '3.23.1'
+VERSION = '3.24.0'
 REVISION = 1
 PUBLIC_KEY = 'po9EqBIqngDbjHgkCeTdCbZHLqNKTg/z4FMct9Anos8='
 REPOSITORY = 'iMchael/Hearthstone-Arena-Assistant'
@@ -32,7 +30,7 @@ FEED_LIMIT = 16384
 CHUNK = 256 * 1024
 ART = 'card-art.sqlite3'
 SEMVER = r'(?:0|[1-9][0-9]{0,3})(?:\.(?:0|[1-9][0-9]{0,3})){2}'
-EXE_NAME = re.compile(r'ArenaDraftCompanion(?:-' + SEMVER + r')?\.exe', re.I)
+EXE_NAME = re.compile(r'ArenaDraftCompanion(?:-' + SEMVER + r')?(?:-x86)?\.exe', re.I)
 STAGE_NAME = re.compile(r'\.arena-update-[a-z0-9_]{8,32}')
 FILES = ('worker.exe', 'update.json', 'new.exe', ART, 'restore.exe', 'prior-art', 'armed', 'go', 'started')
 NETWORK_ERRORS = (OSError, http.client.HTTPException)
@@ -44,6 +42,36 @@ class UpdateError(Exception):
 
 class Cancelled(UpdateError):
     pass
+
+
+def target():
+    # A 32-bit portable install stays 32-bit, even when running under WOW64.
+    if sys.platform == 'darwin':
+        return {'arm64': 'macos_arm64', 'x86_64': 'macos_x86_64'}.get(platform.machine(), 'unsupported')
+    return 'windows_x86' if sys.maxsize <= 2**32 else 'exe'
+
+
+def binary_name(version, kind=None):
+    suffix = {'exe': '.exe', 'windows_x86': '-x86.exe',
+              'macos_arm64': '-macos-arm64.zip', 'macos_x86_64': '-macos-x86_64.zip'}
+    return 'ArenaDraftCompanion-' + version + suffix[kind or target()]
+
+
+def _verify_signature(public, signature, signed):
+    if sys.platform == 'darwin' or sys.maxsize <= 2**32:
+        from nacl.exceptions import BadSignatureError
+        from nacl.signing import VerifyKey
+        try:
+            VerifyKey(public).verify(signed, signature)
+        except BadSignatureError as error:
+            raise ValueError from error
+    else:
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        try:
+            Ed25519PublicKey.from_public_bytes(public).verify(signature, signed)
+        except InvalidSignature as error:
+            raise ValueError from error
 
 
 def display_version(version=VERSION, revision=REVISION):
@@ -62,20 +90,29 @@ def verify_manifest(raw):
         obj = json.loads(raw.decode('utf-8'))
         data = obj['data']
         signed = json.dumps(data, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
-        key = Ed25519PublicKey.from_public_bytes(base64.b64decode(PUBLIC_KEY, validate=True))
-        key.verify(base64.b64decode(obj['signature'], validate=True), signed)
+        _verify_signature(base64.b64decode(PUBLIC_KEY, validate=True),
+                          base64.b64decode(obj['signature'], validate=True), signed)
         if (type(data['schema']) is not int or data['schema'] != 1 or data['repository'] != REPOSITORY
                 or not re.fullmatch(SEMVER, data['version']) or type(data['revision']) is not int
                 or not 1 <= data['revision'] <= 9999 or not isinstance(data['notes'], str)
                 or not data['notes'].strip() or len(data['notes']) > 1000):
             raise ValueError
-        for kind, limit in (('exe', 512), ('art', 1024)):
+        for kind, limit in (('exe', 512), ('art', 1024), ('windows_x86', 512),
+                            ('macos_arm64', 1024), ('macos_x86_64', 1024)):
+            if kind not in ('exe', 'art') and kind not in data:
+                continue
             item = data[kind]
             if (type(item['size']) is not int or not 0 < item['size'] <= limit * 1024**2
                     or not re.fullmatch('[a-f0-9]{64}', item['sha256'])):
                 raise ValueError
-        return data
-    except (KeyError, TypeError, ValueError, RecursionError, InvalidSignature) as error:
+        # The original exe field remains x64 for clients released before 3.24.
+        kind = target()
+        if kind not in data:
+            if newer(data):
+                raise UpdateError('此版本未发布适用于当前系统和处理器的更新包，已停止安装。')
+            return data
+        return {**data, 'exe': data[kind]}
+    except (KeyError, TypeError, ValueError, RecursionError) as error:
         raise UpdateError('更新清单未通过签名或格式校验，已停止更新。请稍后重新检查。') from error
 
 
@@ -198,7 +235,8 @@ def cleanup(stage):
 
 def prepare(exe, raw, cancel, progress):
     data = verify_manifest(raw)
-    if not newer(data) or not EXE_NAME.fullmatch(exe.name) or not _plain(exe).is_file():
+    if (target() not in ('exe', 'windows_x86') or not newer(data)
+            or not EXE_NAME.fullmatch(exe.name) or not _plain(exe).is_file()):
         raise UpdateError('请使用原名的 Windows 发行版程序更新。')
     get_art = missing_art(exe, data)
     total = data['exe']['size'] + (data['art']['size'] if get_art else 0)
@@ -207,7 +245,7 @@ def prepare(exe, raw, cancel, progress):
     stage = Path(tempfile.mkdtemp(prefix='.arena-update-', dir=exe.parent))
     try:
         (stage / 'update.json').write_bytes(raw)
-        _download(stage / 'new.exe', data['exe'], f"ArenaDraftCompanion-{data['version']}.exe",
+        _download(stage / 'new.exe', data['exe'], binary_name(data['version']),
                   cancel, lambda count: progress(count, total))
         if get_art:
             _download(stage / ART, data['art'], 'data/' + ART, cancel,

@@ -1,0 +1,17 @@
+Pillow==13.0.0
+pystray==0.19.5
+six==1.17.0
+openpyxl==3.1.5
+et_xmlfile==2.0.0
+xlrd==2.0.2
+XlsxWriter==3.2.9
+cffi==2.1.1
+pycparser==3.12
+PyInstaller==6.22.3
+pyinstaller-hooks-contrib==2026.10
+altgraph==0.17.5
+packaging==26.4
+pefile==2024.8.26
+pywin32-ctypes==0.2.3
+setuptools==84.2.1
+PyNaCl==1.6.2

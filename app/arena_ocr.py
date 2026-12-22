@@ -7,6 +7,7 @@ from collections import defaultdict
 from difflib import SequenceMatcher
 from pathlib import Path
 import subprocess
+import sys
 import unicodedata
 
 
@@ -74,6 +75,9 @@ def match_columns(columns, cards, class_name):
 
 
 def read_columns(image_path=None):
+    if sys.platform == 'darwin':
+        from arena_apple_capture import read_columns as read_mac_columns
+        return read_mac_columns(image_path)
     if os.name != 'nt':
         raise RecognitionError('剪贴板截图识别需要 Windows。')
     powershell = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32' / 'WindowsPowerShell' / 'v1.0' / 'powershell.exe'

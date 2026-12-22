@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 from statistics import median
 import subprocess
+import sys
 import tempfile
 import time
 import unicodedata
@@ -493,6 +494,11 @@ def _digit_models():
     directory = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "Fonts"
     names = ("arialbd.ttf", "verdanab.ttf", "georgiab.ttf", "tahomabd.ttf", "impact.ttf",
              "timesbd.ttf", "comicbd.ttf", "calibrib.ttf")
+    if sys.platform == "darwin":
+        directory = Path("/System/Library/Fonts")
+        names = ("Helvetica.ttc", "HelveticaNeue.ttc", "Supplemental/Arial Bold.ttf",
+                 "Supplemental/Verdana Bold.ttf", "Supplemental/Georgia Bold.ttf",
+                 "Supplemental/Impact.ttf", "Supplemental/Times New Roman Bold.ttf")
     fonts = []
     for name in names:
         try:
@@ -732,6 +738,9 @@ def _atlas_words(lines, layout):
 
 
 def _read_groups(groups, timeout=8, deadline=None):
+    if sys.platform == "darwin":
+        from arena_apple_capture import read_groups
+        return read_groups(groups, timeout=timeout, deadline=deadline)
     if os.name != "nt" or not groups:
         return {}
     powershell = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"

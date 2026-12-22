@@ -1,6 +1,7 @@
 """Shared palette and small glass details for the desktop windows."""
 
 import ctypes as ct
+import sys
 from ctypes import wintypes as wt
 import tkinter as tk
 from tkinter import font as tkfont, ttk
@@ -18,12 +19,14 @@ ACCENT_SURFACE = "#304743"
 ACCENT_BORDER = "#5e877d"
 ALERT = "#ffda9e"
 ALERT_SURFACE = "#4a4135"
-FONT = "Microsoft YaHei UI"
+FONT = "PingFang SC" if sys.platform == "darwin" else "Microsoft YaHei UI"
 MAIN_OPACITY = 1.0
 SIDEBAR_OPACITY = 1.0
 
 
 def apply_native_opacity(hwnd, opacity, *, include=0, exclude=0):
+    if sys.platform != "win32":
+        return
     # Screen OCR omits layered windows, including surfaces drawn at full alpha.
     user = ct.WinDLL("user32", use_last_error=True)
     get_style = getattr(user, "GetWindowLongPtrW", user.GetWindowLongW)
