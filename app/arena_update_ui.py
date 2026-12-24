@@ -24,6 +24,7 @@ class UpdateDialog:
         self.on_close = on_close
         self.on_retry = on_retry
         self.on_cancel = on_cancel
+        self.on_announcements = None
         self.window = None
         self.state = None
 
@@ -72,6 +73,8 @@ class UpdateDialog:
         if action:
             self._button(buttons, *action, primary=True).pack(side="right", padx=(10, 0))
         self._button(buttons, dismiss, self._dismiss).pack(side="right")
+        if state == "offer" and self.on_announcements:
+            self._button(buttons, "更新公告", self.on_announcements).pack(side="left")
 
     def _label(self, text, *, color=TEXT, size=10, bold=False):
         return tk.Label(self.body, text=text, bg=BASE, fg=color, anchor="w", justify="left",

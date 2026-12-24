@@ -145,6 +145,12 @@ def battle_for_scene(battle, drafting, recognition=None):
     return battle
 
 
+def update_busy(loading, watcher, phase, frame_info):
+    # Hero selection may appear before the first draft log event.
+    return (loading or watcher.battle_active.is_set() or watcher.draft_active.is_set()
+            or phase == 'redraft_edit' or frame_info is not None)
+
+
 def visible_battle(battle, scene, drafting, recognition=None):
     if scene not in (None, 'GAMEPLAY'):
         return None
@@ -1388,11 +1394,11 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
             # A cold Battle.net client may ignore the first command while starting.
             launch_retry = root.after(8000, retry_hearthstone_launch)
 
-    updater = UpdateController(root, busy=lambda: (loading or watcher.battle_active.is_set()
-                               or watcher.draft_active.is_set() or tracker.phase == 'redraft_edit'),
+    updater = UpdateController(root, busy=lambda: update_busy(loading, watcher, tracker.phase, frame_info),
                                quit_app=lambda: commands.put(('quit', None)))
+    announcements = updater.enable_announcements(HOME)
     panel = ArenaWindow(root, lambda: snapshot, manual_rank, rules=rules,
-                        check_updates=updater.manual, update_version=arena_update.display_version(),
+                        check_updates=updater.manual, update_version=arena_update.display_version(), announcements=announcements,
                         refresh=lambda: update_snapshot(lambda: arena_data.refresh_data(ROOT, cache_dir=HOME)),
                         import_stats=lambda path: update_snapshot(lambda: arena_data.import_stats(path, ROOT, cache_dir=HOME)),
                         ocr=recognize_clipboard, state_path=HOME / 'draft.json',
@@ -1433,6 +1439,7 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
         pystray.MenuItem('刷新数据', send('refresh'), enabled=lambda _: not loading),
         pystray.MenuItem('导入统计表（Excel / CSV）', send('import'), enabled=lambda _: not loading),
         pystray.MenuItem('导出近 14 天对局 Excel', send('export_history'), enabled=lambda _: history is not None),
+        pystray.MenuItem('更新公告…', send('announcements')),
         pystray.MenuItem('检查更新…', send('check_updates')),
         pystray.Menu.SEPARATOR, pystray.MenuItem('退出', send('quit'))))
 
@@ -1930,6 +1937,9 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
                 sidebar.close()
                 root.destroy()
                 return
+            if action == 'announcements':
+                announcements.show()
+                continue
             if action == 'check_updates':
                 updater.manual()
                 continue
@@ -2670,7 +2680,15 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
                 history_count = len(history.list_runs(14)) if history else 0
                 panel.show_draft()
                 portrait = load_card('DRG_079')
+                # Exercise packaged widgets without changing the player's unread state.
+                announcements.dialog.show(announcements.entries, announcements.current)
+                root.update_idletasks()
+                announcement_ok = bool(announcements.dialog.window.winfo_viewable() and announcements.entries)
+                announcements.close()
+                if not announcement_ok:
+                    raise RuntimeError('Announcement window unavailable')
                 report = {'main_panel': initially_visible, 'tray_reopened_panel': left_click,
+                          'announcements': announcement_ok,
                           'tray_right_menu_reopened_panel': root.state() == 'normal',
                           'native_overlay': bool(overlay.hwnd), 'card_count': len(snapshot['cards']),
                           'sidebar': bool(sidebar.hwnd), 'sidebar_tab': sidebar.active_tab, 'waiting_overlay': True,

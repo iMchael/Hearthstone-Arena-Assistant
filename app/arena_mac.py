@@ -99,6 +99,10 @@ class MacApp:
             from arena_mac_update import MacUpdateController
 
             self.updates = MacUpdateController(root, busy=self.busy)
+            announcements = self.updates.enable_announcements(home)
+        else:
+            from arena_announcements import AnnouncementCenter
+            announcements = AnnouncementCenter(root, home)
         actions = (
             ('启用屏幕识别…', self.enable_screen),
             ('关闭屏幕识别', self.disable_screen),
@@ -116,7 +120,8 @@ class MacApp:
             ocr=recognize_clipboard, state_path=home / 'draft.json', live_toggle=self.toggle,
             history=self.history, load_strip=load_strip, load_card=load_card, launch_game=launch_game,
             request_tactical_review=self.review, floating_actions=actions,
-            check_updates=self.updates.manual if self.updates else None, update_version=arena_update.display_version())
+            check_updates=self.updates.manual if self.updates else None, update_version=arena_update.display_version(),
+            announcements=announcements)
         self.status()
         root.protocol('WM_DELETE_WINDOW', self.close)
         if sys.platform == 'darwin':
@@ -129,7 +134,7 @@ class MacApp:
     def busy(self):
         view = self.view
         return bool(getattr(getattr(self, 'panel', None), 'active_job', False)
-                    or view and (view.drafting or view.battle and view.battle.active))
+                    or view and (view.drafting or view.badges or view.battle and view.battle.active))
 
     def rank(self, offers, deck, cards, stats, _rules, **options):
         return rank_offers(offers, deck, cards, stats, self.session.rules, **options)
@@ -435,10 +440,16 @@ def startup_check(path, feed=None):
             width, height = root.winfo_screenwidth(), root.winfo_screenheight()
             app.sidebar.show(sidebar_box((0, 32, width, height - 48), width))
             app.strategy.show((0, 32, width, height - 48))
+            app.panel.announcements.show()
             root.after(200, root.quit)
             root.mainloop()
+            notices = app.panel.announcements
+            announcement_ok = bool(notices.dialog.window.winfo_viewable() and notices.entries
+                                   and notices.entries[0].version == arena_update.VERSION and not notices.unread)
+            notices.close()
             card_count = len(app.snapshot['cards'])
             result = dict(version=arena_update.display_version(), main_panel=bool(root.winfo_exists()),
+                          announcements=announcement_ok,
                           sidebar=bool(app.sidebar.current_box), strategy=app.strategy.visible,
                           card_count=card_count, history=bool(app.history),
                           loaded_art=sum(load_strip(c['id']) is not None for c in app.snapshot['cards'][:24]))

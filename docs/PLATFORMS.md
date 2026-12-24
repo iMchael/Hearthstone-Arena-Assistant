@@ -1,18 +1,18 @@
 # 炉石竞技场助手 · 分平台安装指南
 
-请在 [GitHub 首页顶部的下载表](https://github.com/iMchael/Hearthstone-Arena-Assistant#readme) 选择一个与电脑匹配的文件。下表以 3.26.0 为例，后续版本的数字会变化。
+请在 [GitHub 首页顶部的下载表](https://github.com/iMchael/Hearthstone-Arena-Assistant#readme) 选择一个与电脑匹配的文件。下表以 3.27.0 为例，后续版本的数字会变化。
 
 | 电脑 | 下载文件 |
 | --- | --- |
-| Windows 10 / 11，64 位 x64 | `ArenaDraftCompanion-3.26.0.exe` |
-| Windows 10，32 位 x86 | `ArenaDraftCompanion-3.26.0-x86.exe` |
-| Mac，Apple 芯片（M 系列） | `ArenaDraftCompanion-3.26.0-macos-arm64.zip` |
-| Mac，Intel 处理器 | `ArenaDraftCompanion-3.26.0-macos-x86_64.zip` |
+| Windows 10 / 11，64 位 x64 | `ArenaDraftCompanion-3.27.0.exe` |
+| Windows 10，32 位 x86 | `ArenaDraftCompanion-3.27.0-x86.exe` |
+| Mac，Apple 芯片（M 系列） | `ArenaDraftCompanion-3.27.0-macos-arm64.zip` |
+| Mac，Intel 处理器 | `ArenaDraftCompanion-3.27.0-macos-x86_64.zip` |
 
 - **Windows** 在「设置 → 系统 → 关于」查看「系统类型」。以操作系统位数为准。Windows 11 仅有 64 位版本，详见[微软说明](https://support.microsoft.com/en-gb/windows/experience/compatibility/32-bit-and-64-bit-windows-frequently-asked-questions)。
 - **Mac** 建议使用 macOS 15 或更高版本。在苹果菜单  →「关于本机」查看「芯片」或「处理器」，详见 [Apple 机型识别说明](https://support.apple.com/zh-cn/116943)。
 
-上述系统范围针对助手。请另行确认电脑能运行当前的炉石客户端。各平台已完成的测试和待验证项目见 [3.26.0 验证记录](../logs/3.26.0-verification.md)。
+上述系统范围针对助手。请另行确认电脑能运行当前的炉石客户端。各平台已完成的测试和待验证项目见 [3.27.0 验证记录](../logs/3.27.0-verification.md)。
 
 ## Windows 安装
 

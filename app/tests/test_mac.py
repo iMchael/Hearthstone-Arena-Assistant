@@ -80,6 +80,18 @@ class MacSessionTests(unittest.TestCase):
         self.assertFalse(updated.ids)
         self.assertFalse(session.poll(capture=False).badges)
 
+    def test_screen_only_offer_blocks_announcements_without_logs(self):
+        app = MacApp.__new__(MacApp)
+        session = self.session()
+        app.view = session.poll(capture=True)
+        self.assertFalse(MacApp.busy(app))
+        app.view = session.poll(capture=True, scan=(app.view.scan_key, self.offer))
+        self.assertFalse(app.view.drafting)
+        self.assertTrue(app.view.badges)
+        self.assertTrue(MacApp.busy(app))
+        app.view = session.poll(capture=False)
+        self.assertFalse(MacApp.busy(app))
+
     def test_scene_changes_invalidate_outstanding_ocr_and_update_battle_ledger(self):
         self.arena.write_text(BASELINE, encoding='utf-8')
         session = self.session()

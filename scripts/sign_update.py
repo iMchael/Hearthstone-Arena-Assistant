@@ -145,11 +145,22 @@ def sign(root: Path, notes: str, key: Ed25519PrivateKey) -> None:
         'macos_x86_64': _mac(release / f'ArenaDraftCompanion-{version}-macos-x86_64.zip', version, 0x01000007),
         'art': _artifact(release / 'data' / 'card-art.sqlite3', b'SQLite format 3\x00', 1024),
     }
+    # Read only the release literal. Never import the staged app into the signing process.
+    source = root / 'app' / 'arena_announcements.py'
+    if source.is_file():
+        tree = ast.parse(source.read_text(encoding='utf-8-sig'))
+        values = [ast.literal_eval(node.value) for node in tree.body if isinstance(node, ast.Assign)
+                  and any(isinstance(t, ast.Name) and t.id == 'BULLETINS' for t in node.targets)]
+        if len(values) != 1 or not values[0] or values[0][0][0] != version:
+            raise SystemExit('Update the announcement list before signing this release.')
+        data['announcements'] = values[0]
     payload = json.dumps(data, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
     signature = key.sign(payload)
     key.public_key().verify(signature, payload)
     document = {'data': data, 'signature': _base64(signature)}
     raw = (json.dumps(document, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
+    if len(raw) > 16384:
+        raise SystemExit('Signed update feed exceeds the client size limit.')
     out = tempfile.NamedTemporaryFile(dir=release, prefix='.update-', delete=False)
     temporary = Path(out.name)
     try:

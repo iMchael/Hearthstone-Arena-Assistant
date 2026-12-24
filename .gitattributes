@@ -11,7 +11,7 @@
 * -text
 release/data/card-art.sqlite3 filter=lfs diff=lfs merge=lfs -text
 app/data/card-strips.sqlite3 filter=lfs diff=lfs merge=lfs -text
-release/ArenaDraftCompanion-3.26.0.exe filter=lfs diff=lfs merge=lfs -text
-release/ArenaDraftCompanion-3.26.0-x86.exe filter=lfs diff=lfs merge=lfs -text
-release/ArenaDraftCompanion-3.26.0-macos-arm64.zip filter=lfs diff=lfs merge=lfs -text
-release/ArenaDraftCompanion-3.26.0-macos-x86_64.zip filter=lfs diff=lfs merge=lfs -text
+release/ArenaDraftCompanion-3.27.0.exe filter=lfs diff=lfs merge=lfs -text
+release/ArenaDraftCompanion-3.27.0-x86.exe filter=lfs diff=lfs merge=lfs -text
+release/ArenaDraftCompanion-3.27.0-macos-arm64.zip filter=lfs diff=lfs merge=lfs -text
+release/ArenaDraftCompanion-3.27.0-macos-x86_64.zip filter=lfs diff=lfs merge=lfs -text

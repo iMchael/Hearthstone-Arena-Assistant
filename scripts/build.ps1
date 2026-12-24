@@ -4,7 +4,7 @@ param([string]$Python)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $app = Join-Path $root 'app'
-$releaseName = 'ArenaDraftCompanion-3.26.0'
+$releaseName = 'ArenaDraftCompanion-3.27.0'
 if (-not $Python) { $Python = Join-Path $root '.venv\Scripts\python.exe' }
 $Python = (Get-Item -LiteralPath $Python).FullName
 if ([Environment]::OSVersion.Platform -ne 'Win32NT') { throw 'Build the Windows EXE on Windows.' }

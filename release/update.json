@@ -2,29 +2,66 @@
   "data": {
     "schema": 1,
     "repository": "iMchael/Hearthstone-Arena-Assistant",
-    "version": "3.26.0",
+    "version": "3.27.0",
     "revision": 1,
-    "notes": "左侧对局策略常驻显示本回合斩杀线和敌方血甲，按出牌、攻击顺序判断多步斩杀。随机伤害上限单独提示。法力上限达到 5 点后，优先出牌，通常用余费发动英雄技能。加快选牌时的牌名匹配，改善异画等特殊卡面的识别。",
+    "notes": "主面板新增「更新公告」，可回看最近 5 版的发布日期和主要变化。新公告会在主面板可见且空闲时提醒一次，选牌和对局期间暂缓提醒。",
     "exe": {
-      "size": 94512947,
-      "sha256": "6f20ac8ead154eb77a8740b970cc3aafe1ad59f4d6db8deb08b5dc5d35becdb2"
+      "size": 94526973,
+      "sha256": "f58cd2a8a083de44932c89b536eb2a0e8bbaaf57c83f280fc38731646fb4acc6"
     },
     "windows_x86": {
-      "size": 82619642,
-      "sha256": "8d83827b6ab2de7a10fe00142c101f2c4c04a0e88b6a93581695f948d01493eb"
+      "size": 82632226,
+      "sha256": "51e48f744422788838ddcbe5ee9fcede071525983963867d88235821801a582b"
     },
     "macos_arm64": {
-      "size": 82973995,
-      "sha256": "b5ab578b37dad0ccb54b65c860e754cbc212b2ad5cc2f16074464144f319c4d7"
+      "size": 82988103,
+      "sha256": "29193137ece7bd7f61363552b83053ec845a5888c010d14119cfa5812c4eefc7"
     },
     "macos_x86_64": {
-      "size": 84529930,
-      "sha256": "a3618b39e9650f9b7e22725cdc76424d02cffa2b7d682098b77e42320f8fdb46"
+      "size": 84543832,
+      "sha256": "0be6fcea1f97f9553247d1734511af81177346141346d150a39f3f2e207b0cd0"
     },
     "art": {
       "size": 313274368,
       "sha256": "1a081eeabdee003b9ae579659492439a992f01d8fb65104760c35ad59fbad9b5"
-    }
+    },
+    "announcements": [
+      [
+        "3.27.0",
+        "2026-12-24",
+        [
+          "主面板新增「更新公告」，可回看最近 5 版的变化。新公告会在空闲时提醒一次。"
+        ]
+      ],
+      [
+        "3.26.0",
+        "2026-12-24",
+        [
+          "左侧斩杀线区分稳定伤害和随机上限，5 费起优先出牌。选牌时更容易识别异画卡牌。"
+        ]
+      ],
+      [
+        "3.25.0",
+        "2026-12-24",
+        [
+          "恢复职业评级，补充估算均胜场和 12 胜率。每次启动及每隔 6 小时刷新，断网时保留上次数据和日期。"
+        ]
+      ],
+      [
+        "3.24.0",
+        "2026-12-22",
+        [
+          "新增 Windows 32 位、Apple 芯片和 Intel Mac 安装包，按电脑类型提供下载与更新。"
+        ]
+      ],
+      [
+        "3.23.1",
+        "2026-12-22",
+        [
+          "修复部分 Windows 电脑检查更新时无法连接 GitHub 的问题。"
+        ]
+      ]
+    ]
   },
-  "signature": "MMHPYg0kgJNhuPKvANJU8BLBfZ7QHNNwtpeVf3DPXGwiSN2Bx1V6wI/PlQs1cSNzFRye9NNqr6P076P189ndDA=="
+  "signature": "xrCCwkAj167Bmfwhd44cX1fw8DbEstiz0T/i547ecgYomfvDXY1X+HRRLMr44hHgsy8FoOSG2/YLRwDrUQYfDw=="
 }

@@ -16,7 +16,7 @@ import time
 import urllib.parse
 import urllib.request
 
-VERSION = '3.26.0'
+VERSION = '3.27.0'
 REVISION = 1
 PUBLIC_KEY = 'po9EqBIqngDbjHgkCeTdCbZHLqNKTg/z4FMct9Anos8='
 REPOSITORY = 'iMchael/Hearthstone-Arena-Assistant'

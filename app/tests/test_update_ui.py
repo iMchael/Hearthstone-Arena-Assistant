@@ -31,6 +31,30 @@ class UpdateUITests(unittest.TestCase):
             on_retry=lambda: self.actions.append("retry"),
             on_cancel=lambda: self.actions.append("cancel"))
 
+    def test_bulletin_button_shows_unread_and_can_reopen_from_update_offer(self):
+        from arena_announcements import AnnouncementCenter
+        from tempfile import TemporaryDirectory
+        news = AnnouncementCenter(self.root, self.enterContext(TemporaryDirectory()))
+        ArenaWindow(self.root, lambda: {"cards": [], "metadata": {}}, None, rules={},
+                    check_updates=lambda: None, announcements=news, update_version=news.current)
+        self.root.deiconify()
+        self.root.update()
+        badge = button(self.root, "更新公告 · 新")
+        self.assertTrue(badge.winfo_viewable())
+        badge.invoke()
+        self.assertTrue(news.open)
+        self.assertEqual(badge.cget("text"), "更新公告")
+        news.close()
+        dialog = UpdateDialog(self.root, on_install=lambda: None, on_close=lambda: None,
+                              on_retry=lambda: None, on_cancel=lambda: None)
+        dialog.on_announcements = news.show
+        dialog.show_offer(news.current, "99.0.0", "示例", 101)
+        button(dialog.window, "更新公告").invoke()
+        self.assertTrue(news.open)
+        self.assertEqual(dialog.state, "offer")
+        news.close()
+        dialog.close()
+
     def test_check_button_displays_version_and_works_with_live_status(self):
         ArenaWindow(self.root, lambda: {"cards": [], "metadata": {}}, None, rules={},
                     live_toggle=lambda enabled: None, update_version="3.23.0",

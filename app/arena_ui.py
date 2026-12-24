@@ -261,7 +261,7 @@ class ArenaWindow:
     def __init__(self, root, snapshot_loader, ranker, *, rules, refresh=None, ocr=None,
                  import_stats=None, state_path=None, live_toggle=None, hide_panel=None, mode_changed=None,
                  history=None, load_strip=None, load_card=None, launch_game=None, request_tactical_review=None,
-                 floating_actions=(), check_updates=None, update_version=""):
+                 floating_actions=(), check_updates=None, update_version="", announcements=None):
         self.root = root
         self.snapshot_loader = snapshot_loader
         self.ranker = ranker
@@ -276,6 +276,7 @@ class ArenaWindow:
         self.request_tactical_review = request_tactical_review
         self.floating_actions = floating_actions
         self.check_updates = check_updates
+        self.announcements = announcements
         self.update_version = update_version
         self.history = history
         self.history_view = None
@@ -392,6 +393,8 @@ class ArenaWindow:
             menu.add_command(label="导出近 14 天 Excel", command=lambda: self.export_history_excel(all_runs=True))
         if self.check_updates:
             menu.add_command(label="检查更新", command=self.check_updates)
+        if self.announcements:
+            menu.add_command(label="更新公告", command=self.announcements.show)
         if self.floating_actions:
             menu.add_separator()
             for caption, action in self.floating_actions:
@@ -415,7 +418,7 @@ class ArenaWindow:
             excel_button.pack(side="right", padx=(0, 7))
             self.job_buttons.append(excel_button)
 
-        if self.live_toggle or self.check_updates:
+        if self.live_toggle or self.check_updates or self.announcements:
             status = glass_frame(root, bg=BG, edge=HAIRLINE, padx=12, pady=5)
             status.pack(fill="x", side="bottom", padx=16, pady=(0, 9))
         if self.check_updates:
@@ -425,6 +428,11 @@ class ArenaWindow:
             if self.update_version:
                 self._label(status, self.update_version, level=9, color=MUTED, surface=BG).pack(
                     side="right", padx=(8, 10))
+        if self.announcements:
+            news = self._button(status, "更新公告", self.announcements.show)
+            news.configure(font=(FONT, 9, "bold"), padx=9, pady=2)
+            news.pack(side="right", padx=(6, 0))
+            self.announcements.bind_button(news)
         if self.live_toggle:
             tk.Checkbutton(status, text="自动浮层", variable=self.live_enabled,
                            command=lambda: self.live_toggle(self.live_enabled.get()), bg=BG, fg=TEXT,

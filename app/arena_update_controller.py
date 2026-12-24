@@ -28,6 +28,13 @@ class UpdateController:
         self.stage = self.worker = None
         self.visible = False
         self.next_check = time.monotonic() + 12
+        self.announcements = None
+
+    def enable_announcements(self, home):
+        from arena_announcements import AnnouncementCenter
+        self.announcements = AnnouncementCenter(self.root, home)
+        self.dialog.on_announcements = self.announcements.show
+        return self.announcements
 
     def _check(self, token):
         try:
@@ -51,6 +58,8 @@ class UpdateController:
         Thread(target=self._check, args=(self.token,), daemon=True).start()
 
     def manual(self):
+        if self.announcements and self.announcements.open:
+            self.announcements.close()
         if self.state in ('idle', 'message'):
             self._begin(True)
         elif self.state == 'checking' and not self.visible:
@@ -136,6 +145,8 @@ class UpdateController:
     def _handle(self, kind, value):
         if kind == 'result':
             self.data, self.raw, self.size = value
+            if self.announcements and self.data.get('announcements'):
+                self.announcements.receive(self.raw)
             self.latest = update.display_version(self.data['version'], self.data['revision'])
             if not update.newer(self.data):
                 self.state = 'message' if self.visible else 'idle'
@@ -196,9 +207,11 @@ class UpdateController:
                 self._handle(kind, value)
         if progress and self.state == 'downloading':
             self.dialog.show_progress(*progress)
+        if self.announcements:
+            self.announcements.tick(self.busy, allow=self.state == 'idle' and not self.snoozed)
         if self.state == 'idle' and self.frozen and time.monotonic() >= self.next_check:
             self._begin(False)
-        elif self.state == 'pending' and not self.busy():
+        elif self.state == 'pending' and not (self.announcements and self.announcements.open) and not self.busy():
             self._offer()
         elif self.state == 'waiting' and not self.busy():
             self._arm()
