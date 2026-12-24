@@ -11,6 +11,12 @@ OPENING_SIZE = 4
 
 class DraftTracker:
     def __init__(self, *, cards=()):
+        self.update_catalog(cards)
+        self.confirmed_revision = 0
+        self.reset()
+
+    def update_catalog(self, cards):
+        """Refresh printings without discarding verified picks or pending offers."""
         catalog = {card["id"]: card for card in cards}
         self._rarities = {identifier: card.get("rarity") for identifier, card in catalog.items()}
         self._printings = {}
@@ -21,8 +27,6 @@ class DraftTracker:
                 continue
             if all(card.get(field) == catalog[original].get(field) for field in fields):
                 self._printings[original] = self._printings[identifier] = (original, identifier)
-        self.confirmed_revision = 0
-        self.reset()
 
     def reset(self):
         self.deck = []

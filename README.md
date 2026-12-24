@@ -2,16 +2,16 @@
 
 面向 Windows 和 macOS 的炉石竞技场助手。支持普通及地下竞技场的选牌评分、套牌与余牌显示、起手建议、对局策略、历史复盘及 Excel 导入导出。标准排位、狂野排位和乱斗支持按模式显示对局信息。工具在桌面显示建议，出牌与游戏操作由玩家完成。
 
-## 下载 3.24.0
+## 下载 3.25.0
 
 选择与你的电脑匹配的一项，直接下载表中的文件，无需下载整个仓库。
 
 | 系统 | 电脑类型 | 下载 |
 | --- | --- | --- |
-| Windows 10 / 11 | 64 位，Intel 或 AMD | **[Windows 64 位 · EXE](https://media.githubusercontent.com/media/iMchael/Hearthstone-Arena-Assistant/main/release/ArenaDraftCompanion-3.24.0.exe)** |
-| Windows 10 | 32 位操作系统 | **[Windows 32 位 · EXE](https://media.githubusercontent.com/media/iMchael/Hearthstone-Arena-Assistant/main/release/ArenaDraftCompanion-3.24.0-x86.exe)** |
-| macOS 15 或更新版本 | Apple 芯片（M 系列） | **[Mac · Apple 芯片 · ZIP](https://media.githubusercontent.com/media/iMchael/Hearthstone-Arena-Assistant/main/release/ArenaDraftCompanion-3.24.0-macos-arm64.zip)** |
-| macOS 15 或更新版本 | Intel 处理器 | **[Mac · Intel · ZIP](https://media.githubusercontent.com/media/iMchael/Hearthstone-Arena-Assistant/main/release/ArenaDraftCompanion-3.24.0-macos-x86_64.zip)** |
+| Windows 10 / 11 | 64 位，Intel 或 AMD | **[Windows 64 位 · EXE](https://media.githubusercontent.com/media/iMchael/Hearthstone-Arena-Assistant/main/release/ArenaDraftCompanion-3.25.0.exe)** |
+| Windows 10 | 32 位操作系统 | **[Windows 32 位 · EXE](https://media.githubusercontent.com/media/iMchael/Hearthstone-Arena-Assistant/main/release/ArenaDraftCompanion-3.25.0-x86.exe)** |
+| macOS 15 或更新版本 | Apple 芯片（M 系列） | **[Mac · Apple 芯片 · ZIP](https://media.githubusercontent.com/media/iMchael/Hearthstone-Arena-Assistant/main/release/ArenaDraftCompanion-3.25.0-macos-arm64.zip)** |
+| macOS 15 或更新版本 | Intel 处理器 | **[Mac · Intel · ZIP](https://media.githubusercontent.com/media/iMchael/Hearthstone-Arena-Assistant/main/release/ArenaDraftCompanion-3.25.0-macos-x86_64.zip)** |
 
 **Windows**　进入「设置 → 系统 → 关于」，按[系统类型](https://support.microsoft.com/zh-cn/windows/experience/compatibility/32-bit-and-64-bit-windows-frequently-asked-questions)选择。保存到可写文件夹，保留文件原名，双击 EXE 运行。
 
@@ -19,9 +19,15 @@
 
 **可选资源**　程序已含基础卡图。如需完整卡面，可另下[离线卡图库](https://media.githubusercontent.com/media/iMchael/Hearthstone-Arena-Assistant/main/release/data/card-art.sqlite3)。安装位置、Mac 权限和各平台功能见[分平台说明](docs/PLATFORMS.md)。
 
-上表列出适配目标。查看[实际验证范围](logs/3.24.0-verification.md) · [文件校验值](release/SHA256SUMS.txt) · [自动更新](docs/UPDATES.md)
+上表列出适配目标。查看[实际验证范围](logs/3.25.0-verification.md) · [文件校验值](release/SHA256SUMS.txt) · [自动更新](docs/UPDATES.md)
 
 <a href="https://github.com/user-attachments/assets/28031ed7-2e6e-47c0-ab23-04c6718e189f"><img src="docs/screenshots/arena-history.webp" width="880" height="653" alt="竞技场历史战绩与归档套牌（点击查看原图）" /></a>
+
+## 选牌评级与卡池
+
+打开助手后，先用本地数据展示评级，再在后台更新职业和卡牌统计。运行期间每隔 6 小时自动刷新，也可以手动刷新。若某项统计暂时无法获取，助手会保留上次可用的评级。请留意样本日期和赛制，尤其是在版本更替后。
+
+职业评级依据对应赛制的职业胜率。普通竞技场缺少同赛制统计时，标有「地下」的数据仅供参考。平均胜场和 12 胜率带有估算标记时，表示按胜率和胜负规则推算，不能当作实际战绩。 [数据来源与说明](docs/DATA_SOURCES.md)
 
 ## Windows 版使用说明
 
@@ -29,7 +35,7 @@ Mac 版的启动方式和支持功能请查看[分平台说明](docs/PLATFORMS.m
 
 从 3.23.0 起，助手会在启动时和运行期间定期检查 GitHub 主分支（main）上的已签名发行清单。你也可以在主面板或托盘菜单中点击「检查更新」。有新版本时，选择「自动更新」即可下载并校验文件，完成后助手会自动重启，保留设置和对局记录。如果正在打牌，可以稍后再更新。
 
-使用 3.22.1 或更早版本，或使用 3.23.0 且检查更新失败时，请先手动安装一次 3.24.0。 [自动更新说明](docs/UPDATES.md)
+使用 3.22.1 或更早版本，或使用 3.23.0 且检查更新失败时，请先手动安装一次 3.25.0。 [自动更新说明](docs/UPDATES.md)
 
 左侧「对局策略」会把地标纳入出牌比较。费用相同时，助手会比较本回合能解掉哪些随从、能召唤哪些随从以及场攻的变化，并结合地标的剩余使用次数、冷却时间和后续收益给出建议。已纳入比较的例子包括诺莫瑞根的三种形态、起源熔炉和雷兽窟。部分地标和复杂联动尚未覆盖，助手会保守估计收益，请以游戏内实际效果为准。
 
@@ -51,7 +57,7 @@ Mac 版的启动方式和支持功能请查看[分平台说明](docs/PLATFORMS.m
 
 <a href="https://github.com/user-attachments/assets/44b07868-6884-4404-aa62-9ffe23063404"><img src="docs/screenshots/redraft-remove.webp" width="1056" height="653" alt="地下竞技场重选后移除五张牌（点击查看原图）" /></a>
 
-四.右栏「曲线与标签」可在同一张图查看「高胜套牌费用曲线参考」和「当前套牌」。选牌后半段会更重视补齐可用于早期站场、解场的卡，并对超过参考数量的 7 费以上卡牌扣分。对局浮层的「下回合计划」列出预计费用、出牌顺序和可用条件，对手行动结算后会重新计算。 [更新记录](CHANGELOG.md) · [3.24.0 验证记录](logs/3.24.0-verification.md)
+四.右栏「曲线与标签」可在同一张图查看「高胜套牌费用曲线参考」和「当前套牌」。选牌后半段会更重视补齐可用于早期站场、解场的卡，并对超过参考数量的 7 费以上卡牌扣分。对局浮层的「下回合计划」列出预计费用、出牌顺序和可用条件，对手行动结算后会重新计算。 [更新记录](CHANGELOG.md) · [3.25.0 验证记录](logs/3.25.0-verification.md)
 
 五.排位中，右侧可查看当前套牌和已核对余牌。对手套牌类型依据公开可见的卡牌匹配标准或狂野参考样本，证据不足时会提示待确认。乱斗中，右侧显示己方手牌和本局见过的牌。收藏中打开一副套牌后，助手可以根据游戏日志核对完整牌表。
 
@@ -71,13 +77,13 @@ Mac 版的启动方式和支持功能请查看[分平台说明](docs/PLATFORMS.m
 
 | 路径 | 内容 |
 | --- | --- |
-| `app/` | 3.24.0 源码、OCR 脚本和测试 |
+| `app/` | 3.25.0 源码、OCR 脚本和测试 |
 | `app/data/` | 本地运行资源、统计导入模板 |
 | `assets/` | 本地打包图标 |
 | `scripts/` | 源码运行、测试、打包和策略回放脚本 |
 | `docs/` | 数据来源、开发、发布及日志说明 |
 | `logs/` | 版本验证记录 |
-| `release/` | 3.24.0 Windows 程序、Mac 安装包、签名更新清单和校验值 |
+| `release/` | 3.25.0 Windows 程序、Mac 安装包、签名更新清单和校验值 |
 
 ## 从源码运行
 

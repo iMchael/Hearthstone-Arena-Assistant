@@ -19,6 +19,8 @@ import unicodedata
 
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
+from arena_pool_update import offer_allowed
+
 
 HEROES = {
     "死亡骑士": "DEATHKNIGHT", "恶魔猎手": "DEMONHUNTER", "德鲁伊": "DRUID",
@@ -884,11 +886,13 @@ class Recognizer:
     def __init__(self, cards):
         index = defaultdict(list)
         for card in cards:
-            if card.get("pool_status") in {"excluded", "removed"}:
+            # An old deck can still contain a card removed from new offers.
+            if card.get("pool_status") == "excluded":
                 continue
             for value in {card.get("name"), card.get("name_en"), *card.get("aliases", ())} - {None, ""}:
                 index[_normalized(value)].append(card)
         self.index = dict(index)
+        self.restricted = {card["id"]: card for card in cards if card.get("pool_classes")}
         self.body_index = [(card, _normalized(card["name"]), body, _bigrams(body))
                            for card in cards if card.get("pool_status") in OFFER_CASE and card.get("text")
                            for body in (_normalized(card["text"]),)]
@@ -896,10 +900,10 @@ class Recognizer:
         self.last_offer_failure = None
 
     @staticmethod
-    def _context(card, hero, mana):
+    def _context(card, hero, mana, *, deck=False):
         classes = card.get("classes", ())
-        return (not hero or not classes or "NEUTRAL" in classes or hero in classes) and (
-            mana is None or card.get("cost") == mana)
+        valid_class = not hero or not classes or "NEUTRAL" in classes or hero in classes
+        return (deck or offer_allowed(card, hero)) and valid_class and (mana is None or card.get("cost") == mana)
 
     @staticmethod
     def _prefer(cards):
@@ -914,7 +918,8 @@ class Recognizer:
         variants = [_strings(lines, card_title=True) for lines in readings]
         names = set().union(*variants)
         def eligible(card):
-            return self._context(card, hero, mana) and ((deck and not pool_only) or card.get("pool_status") in OFFER_CASE)
+            return self._context(card, hero, mana, deck=deck) and (
+                (deck and not pool_only) or card.get("pool_status") in OFFER_CASE)
         exact = {name: [card for card in self.index.get(name, ()) if eligible(card)] for name in names if name}
         if any(exact.values()):
             return self._prefer([card for cards in exact.values() for card in cards]), 1
@@ -1024,7 +1029,7 @@ class Recognizer:
         matches = set()
         for length, prefix in supported:
             cards = [card for name, options in self.index.items() if name.startswith(prefix) and length * 3 >= len(name)
-                     for card in options if card.get("pool_status") in OFFER_CASE and self._context(card, hero, mana)]
+                     for card in options if card.get("pool_status") in OFFER_CASE and self._context(card, hero, mana, deck=True)]
             candidate = self._prefer(cards)
             if candidate:
                 matches.add(candidate)
@@ -1173,7 +1178,7 @@ class Recognizer:
         if not valid:
             return None
         compatible = [card for name, entries in self.index.items() if name.startswith(valid)
-                      for card in entries if card.get("pool_status") in OFFER_CASE and self._context(card, hero, None)]
+                      for card in entries if card.get("pool_status") in OFFER_CASE and self._context(card, hero, None, deck=True)]
         return self._prefer(compatible)
 
     def _read_deck_cards(self, image, left, count, hero, *, exact_only=False, compact=False, width_unit=None):
@@ -1264,6 +1269,7 @@ class Recognizer:
         if not hero and class_name and (has_prompt or redraft) and any(not card for card, _ in resolved):
             exact = [self._resolve_offer(groups, column, None) for column in range(3)]
             if (all(card and score >= .9 for card, score in exact) and sum(score == 1 for _, score in exact) >= 2
+                    and all(offer_allowed(self.restricted.get(key, {}), class_name) for key, _ in exact)
                     and len({card for card, _ in exact}) == 3):
                 hero_context, resolved = None, exact
         partial = False

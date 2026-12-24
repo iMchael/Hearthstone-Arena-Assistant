@@ -52,8 +52,8 @@ class ArenaDataTests(unittest.TestCase):
     def test_incomplete_html_fails_instead_of_emptying_cache(self):
         with self.assertRaises(ValueError):
             data.parse_tier_page('<section class="tierlist" id="mage"></section>')
-        with patch("arena_opening_source.refresh_opening", return_value=[]), patch.object(
-            data, "_latest_build", return_value=data.BUILD), patch.object(
+        with patch("arena_opening_source.refresh_opening", return_value=[]), patch(
+            "arena_pool_update.refresh_pool", return_value=[]), patch.object(
             data, "_get", side_effect=[("<html>incomplete</html>", {}), OSError("network unavailable")]
         ):
             refreshed = data.refresh_data(cache_dir=self.cache)
@@ -168,19 +168,23 @@ class ArenaDataTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     data.import_stats(target, cache_dir=self.cache)
 
-    def test_build_update_persists_and_removes_unsafe_stats(self):
-        with patch.object(data, "_latest_build", return_value="259999"):
+    def test_unavailable_new_build_keeps_prior_stats_and_marks_reference(self):
+        with patch.object(data, "_today", return_value=date(2026, 12, 24)), patch(
+            "arena_pool_update.client_version", return_value=("37.4.0", "269999")), patch(
+            "arena_pool_update.refresh_pool", return_value=["更新失败"]), patch(
+            "arena_opening_source.refresh_opening", return_value=[]), patch.object(data, "_get", side_effect=OSError):
             result = data.refresh_data(cache_dir=self.cache)
-        self.assertEqual(result["metadata"]["latest_catalog_build"], "259999")
-        self.assertTrue(self.load()["metadata"]["pool_review_due"])
-        self.assertEqual({row["source"] for row in self.load()["stats"]}, {"heartharena"})
+        self.assertEqual(result["metadata"]["pool"]["client_build"], "269999")
+        self.assertTrue(result["metadata"]["pool_review_due"])
+        self.assertEqual({r["source"] for r in result["stats"]}, {"heartharena", "hsreplay"})
+        self.assertIn("pool", result["metadata"]["stats_refresh_failed"])
 
     def test_sample_expires_before_patch_review(self):
         with patch.object(data, "_today", return_value=data.VERIFIED + timedelta(days=18)):
             snapshot = self.load()
         self.assertEqual(snapshot["metadata"]["sources"]["hsreplay"]["status"], "stale")
         self.assertFalse(snapshot["metadata"].get("pool_review_due", False))
-        self.assertFalse(any(row["source"] == "hsreplay" for row in snapshot["stats"]))
+        self.assertTrue(any(row["source"] == "hsreplay" for row in snapshot["stats"]))
 
 
 if __name__ == "__main__":

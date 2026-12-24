@@ -307,6 +307,7 @@ def completed_draft_choices(report, opening, cards):
     anchor = previews[-1]
     candidates = [row for row in opening.get('legendary_group_stats', ())
                   if row.get('mode') == 'underground' and row.get('class_name') == classes[0]
+                  and not row.get('previous_season')
                   and row.get('patch') == patch and row.get('anchor_id') == anchor]
     bundles = {tuple(row.get('card_ids') or ()) for row in candidates}
     if len(bundles) != 1 or not all(row.get('unique_anchor') is True for row in candidates):

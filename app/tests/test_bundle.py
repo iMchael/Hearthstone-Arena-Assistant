@@ -35,14 +35,13 @@ class PackagedDataTests(unittest.TestCase):
         self.assertEqual(self.card_map['BE_090']['pool_status'], 'removed')
         self.assertGreater(len(self.rules), 12)
 
-    def test_packaged_statistics_expire_after_fourteen_days(self):
+    def test_packaged_statistics_survive_the_fourteen_day_boundary_with_a_warning(self):
         entry = Path(__file__).resolve().parents[1]
         for day, expected in ((21, True), (22, False)):
             with self.subTest(day=day), patch.object(arena_data, '_today', return_value=date(2026, 12, day)):
                 snapshot = arena_data.load_data(base_dir=entry, cache_dir=Path(self.cache.name))
-                self.assertEqual(any(row.get('win_rate') is not None for row in snapshot['stats']), expected)
-                if not expected:
-                    self.assertEqual(snapshot['metadata']['sources']['hsreplay']['status'], 'stale')
+                self.assertTrue(any(row.get('win_rate') is not None for row in snapshot['stats']))
+                self.assertEqual(snapshot['metadata']['sources']['hsreplay']['status'] == 'stale', not expected)
 
     def test_verified_chinese_names_resolve_in_order(self):
         columns = [['克 苏 恩，帝 国 之 眼'], ['弗蕾亚，翡翠构筑师'], ['时空领主戴欧斯']]

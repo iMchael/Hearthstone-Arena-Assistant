@@ -106,6 +106,15 @@ class Session:
         self.baseline = ()
         self.deck_model = None
 
+    def update_snapshot(self, snapshot):
+        self.snapshot = snapshot
+        self.catalog = complete_battle_catalog(snapshot['cards'])
+        self.cards = {card['id']: card for card in self.catalog}
+        self.rules = build_rules(snapshot['cards'])
+        self.log_reader = ArenaLogReader(self.directory, cards=self.catalog, opening=snapshot.get('opening'))
+        self.tracker.update_catalog(snapshot['cards'])
+        self.history_key = self.model_key = self.deck_key = None
+
     def sync_history(self):
         if self.history is None:
             return False
@@ -117,6 +126,9 @@ class Session:
         records = ingest_history(self.directory, self.catalog, days=14)
         changed = self.history.merge(records, reviewer=lambda row: review_run(
             row, self.catalog, self.snapshot['stats'], self.rules))
+        from arena_stats_refresh import personal_totals
+        self.snapshot['personal_stats'] = personal_totals(self.history.list_runs(90))
+        self.model_key = None
         self.history_key = signature
         return changed
 

@@ -22,6 +22,7 @@ from arena_glass import (
     GlassChip, apply_native_opacity, glass_frame, style_scrollbar,
 )
 from arena_history_ui import CardHover, HistoryView, card_strip
+from arena_pool_update import offer_allowed
 from scoring import PRIORITY_CONFIDENCE, PRIORITY_INDEX, PRIORITY_PROBABILITY, PRIORITY_QUALITY
 
 
@@ -76,7 +77,7 @@ class CardLookup:
         scope = POOL_RANK.get(self.pool(card_id), 2)
         classes = self.classes[card_id]
         class_mismatch = bool(classes and not classes.intersection((class_key(hero), "NEUTRAL")))
-        return scope == POOL_RANK["removed"], class_mismatch, scope
+        return not offer_allowed(self.cards[card_id], hero), class_mismatch, scope
 
     def suggestions(self, query, hero, limit=15):
         term = folded(query)
@@ -123,6 +124,8 @@ class CardLookup:
             removed = next((card_id for card_id in group if self.pool(card_id) == "removed"), None)
             if removed:
                 raise ValueError(f"「{self.name(removed)}」已被官方移出当前卡池，请核对选项 {index}。")
+            if not offer_allowed(self.cards[group[0]], hero):
+                raise ValueError(f"「{self.name(group[0])}」不在该职业的选牌池中，请核对选项 {index}。")
             groups.append(group)
         return groups
 
@@ -220,19 +223,25 @@ def source_summary(metadata):
     patch = metadata.get("patch") or "未标注"
     region = metadata.get("region") or "未标注"
     checked = metadata.get("verified_date") or metadata.get("verified_on") or "未核验"
-    source_names = {"blizzard": "补丁公告", "heartharena": "HearthArena", "hsreplay": "HSReplay",
+    source_names = {"hsreplay_hero": "英雄评级", "hsreplay_legendary": "传奇组",
+                    "blizzard": "补丁公告", "heartharena": "HearthArena", "hsreplay": "HSReplay",
                     "cards": "中文卡库", "local": "手动统计"}
     status_labels = {"verified": "已核对", "available": "", "mixed_patch": "跨版本", "stale": "已过期",
                      "season_prior": "同赛季旧版", "unavailable": "无可用数据", "imported": "已导入",
                      "update_required": "待核对新构建"}
     sources = metadata.get("sources", {})
     parts = [f"补丁 {patch} · 范围 {region} · 卡池核查 {checked}"]
+    pool = metadata.get("pool")
+    if pool:
+        parts = [pool["detail"] + f" · 构建 {pool['build']}"]
     for name, label in source_names.items():
         source = sources.get(name)
         if isinstance(source, dict):
             status = source.get("status") or "未标注"
             date_stamp = source.get("date")
             scope = [status_labels.get(status, status)]
+            if name in metadata.get("stats_refresh_failed", ()):
+                scope.insert(0, "沿用缓存")
             if source.get("region"):
                 scope.append({"CN": "国服", "GLOBAL": "全球汇总"}.get(source["region"], source["region"]))
             if source.get("mode"):
@@ -244,7 +253,7 @@ def source_summary(metadata):
         elif source:
             parts.append(f"{label} {source}")
     if metadata.get("refresh_errors"):
-        parts.append("刷新有未完成项")
+        parts.append("刷新有未完成项，保留上次统计")
     return "   ·   ".join(parts)
 
 
@@ -1029,7 +1038,10 @@ class ArenaWindow:
 def launch(snapshot_loader, ranker, *, rules, refresh=None, ocr=None, import_stats=None, state_path=None,
            history=None, load_strip=None, load_card=None):
     root = tk.Tk()
-    ArenaWindow(root, snapshot_loader, ranker, rules=rules, refresh=refresh, ocr=ocr,
-                import_stats=import_stats, state_path=state_path, history=history,
-                load_strip=load_strip, load_card=load_card)
+    panel = ArenaWindow(root, snapshot_loader, ranker, rules=rules, refresh=refresh, ocr=ocr,
+                        import_stats=import_stats, state_path=state_path, history=history,
+                        load_strip=load_strip, load_card=load_card)
+    if refresh:
+        from arena_stats_refresh import start_background
+        start_background(panel, refresh)
     root.mainloop()

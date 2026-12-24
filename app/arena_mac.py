@@ -122,6 +122,8 @@ class MacApp:
         if sys.platform == 'darwin':
             root.createcommand('tk::mac::Quit', self.close)
         if not diagnostic:
+            from arena_stats_refresh import start_background
+            start_background(self.panel, lambda: arena_data.refresh_data(ROOT, cache_dir=home))
             root.after(150, self.tick)
 
     def busy(self):
@@ -196,7 +198,11 @@ class MacApp:
 
     def _reload(self):
         self.snapshot = self.panel.snapshot
-        self.session = Session(self.directory, self.home, self.snapshot, self.history)
+        # Keep the active draft and the known deck across statistics updates.
+        if self.directory == self.session.directory:
+            self.session.update_snapshot(self.snapshot)
+        else:
+            self.session = Session(self.directory, self.home, self.snapshot, self.history)
         self.panel.rules = self.session.rules
         self.scanner = self.view = self.recommendation = self.detected = None
         self.panel.set_live_offers(())
@@ -382,9 +388,9 @@ class MacApp:
         if self.stopped:
             return
         try:
-            if self.panel.snapshot is not self.snapshot:
-                self._reload()
             self._deliver()
+            if self.panel.snapshot is not self.snapshot and 'poll' not in self.running:
+                self._reload()
             box = game_bounds() if self.enabled else None
             if self.box and self.box != box and self.screen_enabled:
                 # Coordinates from a previous display, size or game focus are stale.

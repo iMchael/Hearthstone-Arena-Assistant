@@ -2,29 +2,29 @@
   "data": {
     "schema": 1,
     "repository": "iMchael/Hearthstone-Arena-Assistant",
-    "version": "3.24.0",
+    "version": "3.25.0",
     "revision": 1,
-    "notes": "新增 Windows 32 位、Apple 芯片 Mac 和 Intel Mac 版本。更新时按平台和处理器选择对应文件。",
+    "notes": "恢复竞技场职业评级。启动时和运行中每隔 6 小时刷新选牌统计并检查卡池，更新失败时保留上次评级并标注日期。英雄选择页补充平均胜场和 12 胜率，估算值会明确标注。",
     "exe": {
-      "size": 94427916,
-      "sha256": "ac5429015e171ccdb3ef23fb3e76f20d0d1fba2e2e087f7c485e92440910aedb"
+      "size": 94491208,
+      "sha256": "7aadd68e72bc85e24a25c2151169ee2d5ddf6c8bc056a729067ce69936c4510e"
     },
     "windows_x86": {
-      "size": 82532439,
-      "sha256": "2ef9d25acc3c2b060882e4c1a195164a1f39124369f5f60f5035b001cd29a33c"
+      "size": 82596522,
+      "sha256": "595a7a128e0af6ced40a680ac951b9cc9d06268b15b423c5d230f07ae55037ba"
     },
     "macos_arm64": {
-      "size": 82959644,
-      "sha256": "a95f94c6204599d89b37c93d1df0879f83136660d09a3bae4a38ac16dae5a5c7"
+      "size": 83023334,
+      "sha256": "e88c449b1fe0cab542eaf301f73d41ba104e2b9ad132cc87dc6a101ed146a2f0"
     },
     "macos_x86_64": {
-      "size": 84443236,
-      "sha256": "eaab7cbfb863024caf03358c9d351650955cc501a66c693d28699d96eb28d11b"
+      "size": 84506746,
+      "sha256": "bbe68edaa215580c24214b73b940b5a2debe9e89a2b8c3c965f144c43ee5afde"
     },
     "art": {
       "size": 313274368,
       "sha256": "1a081eeabdee003b9ae579659492439a992f01d8fb65104760c35ad59fbad9b5"
     }
   },
-  "signature": "pRnE2DdQZ1BMUwcrLaYnCdYg+iqExm7/+FZsTTUKPn8opLl5oCg8dE1vh65ElA2+MgLE+4elk6JACICP1AD8Cg=="
+  "signature": "Qa8Oc59SxtgP4Eu9bqLDDrQH4XZqPNQ8j7IgIF+pPWcIHMXh27SEeFq/0d0UYj0GVfcSzQtCn0syI8s3pllGDw=="
 }

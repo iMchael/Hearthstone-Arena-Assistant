@@ -136,7 +136,11 @@ class OpeningVisionTests(unittest.TestCase):
 
         with Image.open(fixture) as source:
             image = source.convert("RGB")
-        reader = OpeningRecognizer(load_data()["cards"])
+        # The archived offer includes TIME_063, removed from the pool on 11 December.
+        from datetime import date
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as cache, patch("arena_data._today", return_value=date(2026, 12, 8)):
+            reader = OpeningRecognizer(load_data(cache_dir=cache)["cards"])
         for height in (image.height, 1080, 720):
             ratio = height / image.height
             resized = image if height == image.height else image.resize(

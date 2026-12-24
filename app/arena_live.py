@@ -321,6 +321,19 @@ def evaluate(detection, snapshot, rules, mode, hero_override=None):
         for row in scores:
             if row['score'] is not None:
                 row['badge_text'] = '通用推荐' if row['recommended'] else '通用评分'
+    metadata = snapshot.get('metadata', {})
+    sources = metadata.get('sources', {})
+    for provider in ('hsreplay', 'heartharena'):
+        info = sources.get(provider, {})
+        if provider == 'hsreplay' and info.get('mode') != selection_mode(mode, detection):
+            continue
+        if info.get('date') and (provider in metadata.get('stats_refresh_failed', ())
+                                 or info.get('status') == 'stale'):
+            for row in scores:
+                if row['score'] is not None:
+                    prefix = '推荐' if row['recommended'] else '参考'
+                    row['badge_text'] = f"{prefix} · {info['date'][5:]}"
+            break
     return scores
 
 
@@ -393,6 +406,11 @@ def opening_rows(detection, snapshot, rules, mode, hero=None):
         if any(row['win_rate'] is not None for row in alternate):
             rows = alternate
             comparison = True
+    if choosing_hero and (mode == 'underground' or comparison):
+        for row in rows:
+            personal = snapshot.get('personal_stats', {}).get(row['class_name'])
+            if personal:
+                row['personal_stats'] = personal
     return rows, comparison
 
 
@@ -415,7 +433,26 @@ def opening_badges(detection, rows, comparison):
             badge = f'参考{priority}' if comparison else priority
         elif not choosing_hero and row['win_rate'] is None and row.get('selection_reason'):
             badge = '看理由'
+        reference, observed = row.get('reference'), row.get('observed_date')
+        if observed:
+            metric += f' · {observed}'
+        stamp = observed[5:].replace('-', '/') if reference and observed else ''
+        if stamp and choosing_hero:
+            short = '待核' if reference == '卡池待核' else reference
+            badge = f"{short} {stamp}" + (f" {badge.replace('参考', '')}" if badge else '')
+        notice = []
+        if comparison:
+            notice.append('此处四项均参考地下竞技场数据。')
+        if reference:
+            notice.append({'旧版': '旧版本或旧赛季统计，仅供参考。', '卡池待核': '卡池待核对，沿用上次评级。',
+                           '过期': '统计已过期，沿用上次评级。', '缓存': '刷新未成功，显示上次统计。',
+                           '历史': '显示上次统计。'}.get(reference, '历史统计，仅供参考。'))
+        if choosing_hero and (row.get('average_wins_estimated') or row.get('twelve_win_rate_estimated')):
+            notice.append(f"按每局胜率相同、{row['win_cap']} 胜或 {row['loss_cap']} 负结束估算，未计入补选和对手强度变化。")
         details = []
+        if choosing_hero and (personal := row.get('personal_stats')) and personal.get('runs'):
+            details.append(f"本机近90天 · {personal['runs']}轮 · 均胜{personal['average_wins']:.2f} · "
+                           f"12胜率{personal['twelve_win_rate']:.2%}")
         if comparison:
             details.append('普通竞技场暂无同赛制数据 · 以下为地下竞技场参考')
         if row.get('scope') and row.get('source_label'):
@@ -443,7 +480,8 @@ def opening_badges(detection, rows, comparison):
             details.insert(0, '附带 ' + '、'.join(names[1:]))
         badge_data = dict(
             name=row['name'], score=score, metric=metric, recommended=row['recommended'],
-            badge_text=badge, kind='hero' if choosing_hero else 'package', summary=row.get('selection_reason'),
+            badge_text=badge, kind='hero' if choosing_hero else 'package',
+            summary=''.join(notice) + (row.get('selection_reason') or ''),
             strengths=[row[k] for k in ('control', 'board', 'buffs') if row.get(k)],
             weaknesses=[row['weakness']] if row.get('weakness') else [],
             top_cards=[f"{card['name']}  {card['win_rate']:.2%}" for card in row.get('top_cards', ())],
@@ -459,17 +497,20 @@ def opening_badges(detection, rows, comparison):
             averages = row.get('average_wins')
             longest = row.get('twelve_win_rate')
             prefix = '地下' if comparison else ''
+            average_label = '估算均胜场' if row.get('average_wins_estimated') else '均胜场'
+            twelve_label = '估算12胜率' if row.get('twelve_win_rate_estimated') else '12胜率'
+            missing = '不适用' if row.get('win_cap') == 5 else '—'
             badge_data.update(hero_layout=True, rating=row.get('rating'), stats_band=(
                 (f'{prefix}胜率', f"{row['win_rate']:.2%}" if row['win_rate'] is not None else '—'),
                 (f'{prefix}选取率', f'{pick:.2%}' if pick is not None else '—'),
-                ('均胜场', f'{averages:.2f}' if averages is not None else '—'),
-                ('12胜率', f'{longest:.2%}' if longest is not None else '—'),
+                (average_label, f'{averages:.2f}' if averages is not None else '—'),
+                (twelve_label, f'{longest:.2%}' if longest is not None else missing),
             ))
         else:
             pick = row.get('pick_rate')
             win = row['win_rate']
             badge_data['package_metrics'] = (
-                ('胜率', f'{win:.2%}' if win is not None else '—'),
+                (f'旧 {stamp} 胜率' if stamp else '胜率', f'{win:.2%}' if win is not None else '—'),
                 ('选取率', f'{pick:.2%}' if pick is not None else '—'),
             )
             if pick is None:
@@ -1054,6 +1095,7 @@ class CaptureLoop:
         editor_reader_active = False
         while not self.stop.wait(.26):
             try:
+                reader = getattr(self, 'deck_reader', reader)
                 recovery_run = self.deck_recovery
                 draft_run = self.deck_run
                 client = (camera.active() if self.draft_on_screen() and (self.draft_active.is_set() or recovery_run) and not self.paused.is_set()
@@ -1874,6 +1916,7 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
 
     def pump_commands():
         nonlocal mode, hero, snapshot, rules, loading, shown, side_enabled, strategy_enabled, score_cache
+        nonlocal opening_cache, shown_opening
         nonlocal battle_catalog, battle_cards, ranked_meta, side_box, strategy_box, manual_preview
         if activate():
             _show_panel(root)
@@ -1973,16 +2016,28 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
                 panel.export_history_excel(all_runs=True)
             elif action == 'updated':
                 loading = False
+                catalog_changed = snapshot['cards'] != payload['cards']
+                if 'personal_stats' in snapshot:
+                    payload['personal_stats'] = snapshot['personal_stats']
                 snapshot = payload
                 battle_catalog = complete_battle_catalog(snapshot['cards'])
                 battle_cards = {card['id']: card for card in battle_catalog}
                 ranked_meta = RankedMeta(battle_catalog, cache_dir=HOME)
                 rules = build_rules(payload['cards'])
+                if catalog_changed:
+                    watcher.recognizer = Recognizer(snapshot['cards'])
+                    watcher.opening = OpeningRecognizer(snapshot['cards'])
+                    watcher.deck_reader = Recognizer(snapshot['cards'])
+                    tracker.update_catalog(snapshot['cards'])
+                rebind_requested.set()
                 if panel.snapshot is not payload:
                     panel.set_snapshot(payload)
                 shown = None
                 errors = payload['metadata'].get('refresh_errors') or []
                 tray.title = '炉石竞技场选牌助手 · 刷新有未完成项' if errors else '炉石竞技场选牌助手 · 数据已更新'
+            elif action == 'personal_stats':
+                snapshot['personal_stats'] = payload
+                opening_cache = shown_opening = None
             elif action == 'update_failed':
                 loading = False
                 show_error('竞技场助手', payload)
@@ -2387,6 +2442,8 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
                         if history.merge(recovered, reviewer=review_history):
                             results.put(('history', None))
                         summaries = history.list_runs(14)
+                        from arena_stats_refresh import personal_totals
+                        commands.put(('personal_stats', personal_totals(history.list_runs(90))))
                         latest_completed = next((row['run_id'] for row in summaries if row.get('status') == 'completed'
                                                  and row.get('losses')), None)
                         if latest_completed and latest_completed != automatic_review:
@@ -2740,6 +2797,9 @@ def live(snapshot, activate=lambda: False, startup_check=None, start_hidden=Fals
         schedule_repeating(root, 24, 'pointer sampling', watch_pointer)
         schedule_repeating(root, 250, 'battle turn clock', strategy_panel.refresh_clock)
         if startup_check is None:
+            from arena_stats_refresh import start_background
+            start_background(panel, lambda: arena_data.refresh_data(ROOT, cache_dir=HOME),
+                             busy=lambda: loading, on_change=lambda data: commands.put(('updated', data)))
             schedule_repeating(root, 150, 'software updates', updater.tick)
             root.after(150, arena_update.signal_started, root)
         root.mainloop()
@@ -2778,6 +2838,7 @@ def main():
     checks.add_argument('--check-history-export', type=Path, help=argparse.SUPPRESS)
     checks.add_argument('--check-startup', action='store_true', help=argparse.SUPPRESS)
     checks.add_argument('--check-updates', action='store_true', help=argparse.SUPPRESS)
+    checks.add_argument('--check-refresh', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--startup-draft-fixture', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--check-deck-logs', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--quick-scan', action='store_true', help=argparse.SUPPRESS)
@@ -2788,6 +2849,22 @@ def main():
     args = parser.parse_args()
     if args.write_result is not None:
         args.write_result = args.write_result.resolve()
+    if args.check_refresh:
+        from tempfile import TemporaryDirectory
+        if not args.write_result:
+            parser.error('--check-refresh needs --write-result')
+        with TemporaryDirectory(prefix='arena-refresh-test-') as temp:
+            fresh = arena_data.refresh_data(ROOT, cache_dir=Path(temp))
+            choices = {'stage': 'hero', 'ids': ['PALADIN', 'DEATHKNIGHT', 'MAGE']}
+            rows, comparison = opening_rows(choices, fresh, (), 'underground')
+            report = dict(version=arena_update.VERSION, platform=arena_update.target(),
+                          pool=fresh['metadata']['pool'], failures=fresh['metadata']['stats_refresh_failed'],
+                          heroes=len(fresh['opening']['hero_stats']), packages=len(fresh['opening']['legendary_group_stats']),
+                          dates=[row.get('observed_date') for row in rows],
+                          ratings=[row.get('rating') for row in rows],
+                          metrics=[b['stats_band'] for b in opening_badges(choices, rows, comparison)])
+            args.write_result.write_text(json.dumps(report, ensure_ascii=False), encoding='utf-8')
+        return
     if args.check_updates:
         if args.write_result is None:
             parser.error('--check-updates needs --write-result')

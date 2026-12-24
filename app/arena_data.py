@@ -3,6 +3,8 @@
 import argparse
 import gzip
 import html
+from http.client import HTTPException
+from threading import RLock, Thread
 import io
 import json
 import os
@@ -44,7 +46,7 @@ CSV_COLUMNS = (
 )
 CARD_TYPES = {"MINION", "SPELL", "WEAPON", "LOCATION", "HERO"}
 REAL_STATS_MAX_AGE = 14
-PATCH_REVIEW_DAYS = 21
+_REFRESH_LOCK = RLock()
 HSREPLAY_META_PERIOD = 19
 GLOBAL_PATCH_CUTOFF = datetime(2026, 12, 2, 16, tzinfo=CN_TZ)
 
@@ -224,8 +226,9 @@ def _observation(value):
 def parse_hsreplay(body, last_modified):
     payload = json.loads(body)
     game, range_filter = payload["selected_params"]
-    if payload["metadata"].get("meta_period_id") != HSREPLAY_META_PERIOD:
-        raise ValueError("HSReplay 数据发生赛季轮换，请先重新核对竞技场卡池")
+    period = payload["metadata"].get("meta_period_id")
+    if type(period) is not int or not HSREPLAY_META_PERIOD <= period <= 99999:
+        raise ValueError("无法核对竞技场赛季")
     modes = {"BGT_UNDERGROUND_ARENA": "underground", "BGT_ARENA": "arena"}
     game = game.rsplit(".", 1)[-1]
     mode = modes.get(game)
@@ -234,7 +237,7 @@ def parse_hsreplay(body, last_modified):
         raise ValueError("HSReplay 返回了无法识别的模式或采样窗口")
     days = int(match[1])
     observation = _observation(last_modified)
-    if not PATCH_DATE <= observation.date() <= VERIFIED + timedelta(days=PATCH_REVIEW_DAYS):
+    if days != 1 or not PATCH_DATE <= observation.date() <= _today():
         raise ValueError("需要先核对当前竞技场版本，才能使用此 HSReplay 时间窗口")
     stamp = observation.date().isoformat()
     # End of the international live announcement's Dec 1 date (Pacific time).
@@ -262,12 +265,14 @@ def parse_hsreplay(body, last_modified):
             if card.get("package_key_card_ids"):
                 row["package_key_card_ids"] = card["package_key_card_ids"]
             rows.append(row)
-    if len(rows) < 500:
+    if (len({r["id"] for r in rows}) < 300
+            or not set(CLASSES) <= {r["class_name"] for r in rows if not r["package_only"]}
+            or len(rows) < 500):
         raise ValueError("HSReplay 公开数据缺少足够的职业卡牌行")
     status = {
         "label": "HSReplay（站点汇总·地下竞技场）" if mode == "underground" else "HSReplay（站点汇总·普通竞技场）",
         "status": "mixed_patch" if mixed else "available", "url": HSREPLAY, "date": stamp,
-        "mode": mode, "region": "GLOBAL", "window_days": days,
+        "mode": mode, "region": "GLOBAL", "window_days": days, "meta_period_id": period,
         "detail": "入组胜率和入组率，单卡选取率缺失", "last_modified": observation.isoformat(),
     }
     return rows, status
@@ -334,9 +339,22 @@ def _tier_metadata(updated):
 
 
 def _get(url, max_size):
+    # Retry a transient connection once. Invalid or incomplete payloads are never cached.
+    from urllib.error import HTTPError
+    for attempt in range(2):
+        try:
+            return _request_body(url, max_size)
+        except HTTPError:
+            raise
+        except (OSError, HTTPException, EOFError):
+            if attempt:
+                raise
+
+
+def _request_body(url, max_size):
     request = Request(url, headers={"User-Agent": "ArenaDraftCompanion/1.0 (personal Arena reference)",
                                    "Accept-Encoding": "gzip"})
-    with urlopen(request, timeout=20) as response:
+    with urlopen(request, timeout=10) as response:
         if response.headers.get("Content-Encoding") == "gzip":
             wire = response.read(max_size + 1)
             if len(wire) > max_size:
@@ -379,6 +397,10 @@ def load_data(base_dir=None, *, cache_dir=None):
     else:
         with gzip.open(base_dir / "data" / "snapshot.json.gz", mode="rt", encoding="utf-8") as stream:
             snapshot = json.load(stream)
+    from arena_pool_update import apply_pool, load_catalog
+
+    today = _today()
+    load_catalog(snapshot, cache_dir, today, base_dir=base_dir)
     source_metadata = snapshot["metadata"]["sources"]
     patch = snapshot["metadata"]["patch"]
     tiers = [row for row in snapshot["stats"] if row["source"] == "heartharena"]
@@ -395,6 +417,8 @@ def load_data(base_dir=None, *, cache_dir=None):
             if cached["patch"] != patch or cached["metadata"]["date"] < source_metadata.get(provider, {}).get("date", ""):
                 continue
             known = _known_rows(cached["stats"], snapshot["cards"])
+            if not known or not _valid_rows(known, provider, cached["metadata"], today):
+                continue
             source_metadata[provider] = cached["metadata"]
             if provider == "local":
                 user = known
@@ -402,31 +426,27 @@ def load_data(base_dir=None, *, cache_dir=None):
                 tiers = known
             else:
                 public = known
-        except (OSError, ValueError, TypeError, KeyError):
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
             continue
-    today = _today()
-    if public and not _current_rows(public, today):
-        source_metadata["hsreplay"]["status"] = "stale"
-    if user and not _current_rows(user, today):
+    metadata = snapshot["metadata"]
+    period = source_metadata["hsreplay"].get("meta_period_id", HSREPLAY_META_PERIOD)
+    # Retain the last verified rows, but do not apply the player's imports to another season.
+    if user and source_metadata["local"].get("meta_period_id", HSREPLAY_META_PERIOD) != period:
         source_metadata["local"]["status"] = "stale"
-    latest_catalog = None
-    try:
-        latest_catalog = _read_json(cache_dir / "catalog-build.json")["build"]
-    except (OSError, ValueError, TypeError, KeyError):
-        pass
-    build_changed = latest_catalog and latest_catalog != snapshot["metadata"]["build"]
-    if build_changed:
-        snapshot["metadata"]["latest_catalog_build"] = latest_catalog
-        source_metadata["cards"]["status"] = "update_required"
-    if build_changed or (today - date.fromisoformat(snapshot["metadata"]["verified_date"])).days > PATCH_REVIEW_DAYS:
-        snapshot["metadata"]["pool_review_due"] = True
-        source_metadata["blizzard"]["status"] = "stale"
-        public, user = [], []
-        source_metadata["hsreplay"]["status"] = "stale"
-        if "local" in source_metadata:
-            source_metadata["local"]["status"] = "stale"
-    snapshot["stats"] = _merge_stats(tiers, _current_rows(public, today), _current_rows(user, today))
-    snapshot["opening"] = {} if snapshot["metadata"].get("pool_review_due") else load_opening(base_dir, cache_dir, today)
+        user = []
+    for provider, rows in (("hsreplay", public), ("local", user)):
+        if rows and not _current_rows(rows, today):
+            source_metadata[provider]["status"] = "stale"
+    snapshot["stats"] = _merge_stats(tiers, public, user)
+    apply_pool(snapshot, cache_dir, today)
+    if metadata.get("pool", {}).get("status") == "stale":
+        metadata["pool_review_due"] = True
+    snapshot["opening"] = load_opening(base_dir, cache_dir, today, expected_period=period)
+    source_metadata.update(snapshot["opening"]["metadata"]["sources"])
+    for name in ("hsreplay_hero", "hsreplay_legendary"):
+        info = source_metadata.get(name)
+        if info and (today - date.fromisoformat(info["date"])).days > REAL_STATS_MAX_AGE:
+            info["status"] = "stale"
     rules_path = base_dir / "data" / "rules.json"
     if rules_path.is_file():
         snapshot["rules"] = _read_json(rules_path)
@@ -513,7 +533,7 @@ def import_stats(path, base_dir=None, *, cache_dir=None):
             if raw["patch"] != PATCH:
                 raise ValueError(f"补丁版本应为 {PATCH}，请核对统计所属版本")
             observed = observed_date(cells.get("observed_date"))
-            if not PATCH_DATE <= observed <= min(today, VERIFIED + timedelta(days=PATCH_REVIEW_DAYS)):
+            if not PATCH_DATE <= observed <= today:
                 raise ValueError("统计日期超出当前补丁的可用范围")
             key = (identifier, cls, mode)
             if key in keys:
@@ -542,66 +562,87 @@ def import_stats(path, base_dir=None, *, cache_dir=None):
         raise ValueError("统计表没有可导入的数据，请在表头下填写统计")
     source = {"label": "手动统计", "status": "imported", "date": max(row["observed_date"] for row in rows), "rows": len(rows),
               "detail": "手动导入，地区及选取率口径以导入文件为准"}
+    source["meta_period_id"] = snapshot["metadata"]["sources"]["hsreplay"].get("meta_period_id", HSREPLAY_META_PERIOD)
     _write_json(_cache_dir(cache_dir) / "imported-stats.json", {"patch": PATCH, "metadata": source, "stats": rows})
     return load_data(base_dir, cache_dir=cache_dir)
 
 
-def _latest_build():
-    request = Request("https://api.hearthstonejson.com/v1/latest/zhCN/cards.collectible.json", method="HEAD")
-    with urlopen(request, timeout=10) as response:
-        match = re.search(r"/v1/(\d+)/", response.geturl())
-        return match[1] if match else None
+def _valid_rows(rows, provider, meta, today):
+    if date.fromisoformat(meta["date"]) > today:
+        return False
+    if provider == "local":
+        return all(r["source"] == "local" and r["observed_date"] <= today.isoformat() for r in rows)
+    if provider == "heartharena":
+        return len(rows) >= 1000 and all(r["source"] == provider and type(r["tier"]) in (int, float)
+                                         and 0 <= r["tier"] < 1000 for r in rows)
+    period = meta.get("meta_period_id", HSREPLAY_META_PERIOD)
+    return (type(period) is int and HSREPLAY_META_PERIOD <= period <= 99999 and len(rows) >= 500
+            and all(r["source"] == provider and r["mode"] == meta["mode"] and r["observed_date"] == meta["date"]
+                    and r["class_name"] in (*CLASSES, "ALL") and type(r["sample_size"]) is int
+                    and r["sample_size"] > 0 and type(r["win_rate"]) in (int, float)
+                    and 0 <= r["win_rate"] <= 1 for r in rows))
+
+
+def _refresh_cards(directory, snapshot, provider, url, limit):
+    body, headers = _get(url, limit)
+    if provider == "heartharena":
+        rows, updated = parse_tier_page(body)
+        rows = _tier_reprints(rows, snapshot["cards"])
+        metadata = _tier_metadata(updated)
+    else:
+        rows, metadata = parse_hsreplay(body, headers["Last-Modified"])
+    previous = snapshot["metadata"]["sources"].get(provider, {})
+    if (not _valid_rows(rows, provider, metadata, _today())
+            or not _valid_rows(_known_rows(rows, snapshot['cards']), provider, metadata, _today())
+            or metadata["date"] < previous.get("date", "")
+            or metadata.get("last_modified", "") < previous.get("last_modified", "")
+            or metadata.get("meta_period_id", 0) < previous.get("meta_period_id", 0)):
+        raise ValueError("数据不完整或早于现有统计")
+    target = directory / f"{provider}-cache.json"
+    _write_json(target, {"patch": PATCH, "metadata": metadata, "stats": rows})
+    return metadata
 
 
 def refresh_data(base_dir=None, *, cache_dir=None):
-    from arena_opening_source import refresh_opening
+    """Refresh independent sources off the UI thread. Serialize tray, timer and manual requests."""
+    with _REFRESH_LOCK:
+        return _refresh(base_dir, _cache_dir(cache_dir))
 
-    directory = _cache_dir(cache_dir)
-    errors = []
+
+def _refresh(base_dir, directory):
+    from arena_opening_source import refresh_opening
+    from arena_pool_update import refresh_pool
+
     snapshot = load_data(base_dir, cache_dir=directory)
-    if snapshot["metadata"].get("pool_review_due"):
-        snapshot["metadata"]["refresh_errors"] = ["37.2 卡池的核对时间已过期，请先重新核对竞技场轮换"]
-        return snapshot
-    try:
-        newest = _latest_build()
-    except OSError:
-        newest = None
-    if newest and newest != BUILD:
-        _write_json(directory / "catalog-build.json", {"build": newest})
-        snapshot["metadata"]["latest_catalog_build"] = newest
-        snapshot["metadata"]["pool_review_due"] = True
-        snapshot["metadata"]["sources"]["cards"]["status"] = "update_required"
-        snapshot["metadata"]["sources"]["blizzard"]["status"] = "stale"
-        snapshot["metadata"]["sources"]["hsreplay"]["status"] = "stale"
-        if "local" in snapshot["metadata"]["sources"]:
-            snapshot["metadata"]["sources"]["local"]["status"] = "stale"
-        snapshot["stats"] = [row for row in snapshot["stats"] if row["source"] == "heartharena"]
-        snapshot["opening"] = {}
-        snapshot["metadata"]["refresh_errors"] = [f"检测到客户端目录构建 {newest}，请先重新核对竞技场轮换"]
-        return snapshot
+    period = snapshot["metadata"]["sources"]["hsreplay"].get("meta_period_id", HSREPLAY_META_PERIOD)
+    errors = []
+    pool_errors = []
+
+    def update_catalog():
+        try:
+            pool_errors.extend(refresh_pool(directory, snapshot, _today(), base_dir=base_dir))
+        except Exception:
+            pool_errors.append("卡牌资料未更新，保留上次版本")
+
+    pool_worker = Thread(target=update_catalog, daemon=True)
+    pool_worker.start()
     for provider, url, limit in (("heartharena", HEARTHARENA, 5_000_000), ("hsreplay", HSREPLAY_FREE, 2_000_000)):
         try:
-            body, headers = _get(url, limit)
-            if provider == "heartharena":
-                rows, updated = parse_tier_page(body)
-                rows = _tier_reprints(rows, snapshot["cards"])
-                metadata = _tier_metadata(updated)
-            else:
-                rows, metadata = parse_hsreplay(body, headers["Last-Modified"])
-            target = directory / f"{provider}-cache.json"
-            if target.is_file():
-                try:
-                    if _read_json(target)["metadata"]["date"] > metadata["date"]:
-                        continue
-                except (OSError, ValueError, TypeError, KeyError):
-                    pass
-            _write_json(target, {"patch": PATCH, "metadata": metadata, "stats": rows})
-        except (OSError, ValueError, TypeError, KeyError) as error:
+            info = _refresh_cards(directory, snapshot, provider, url, limit)
+            if provider == "hsreplay":
+                period = info["meta_period_id"]
+        except (OSError, HTTPException, ValueError, TypeError, KeyError, AttributeError, OverflowError, EOFError) as error:
             errors.append(f"{provider}：{error}")
-    errors.extend(refresh_opening(directory))
-    snapshot = load_data(base_dir, cache_dir=directory)
-    snapshot["metadata"]["refresh_errors"] = errors
-    return snapshot
+    try:
+        errors.extend(refresh_opening(directory, expected_period=period))
+    except (OSError, HTTPException, ValueError, TypeError, KeyError, AttributeError, EOFError):
+        errors.extend(["hsreplay_hero：职业数据未更新", "hsreplay_legendary：开局数据未更新"])
+    pool_worker.join()
+    errors.extend(f"pool：{error}" for error in pool_errors)
+    result = load_data(base_dir, cache_dir=directory)
+    result["metadata"]["stats_refresh_failed"] = [e.partition("：")[0] for e in errors]
+    result["metadata"]["refresh_errors"] = errors
+    return result
 
 
 if __name__ == "__main__":

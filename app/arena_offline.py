@@ -9,6 +9,8 @@ from math import ceil
 import os
 import unicodedata
 
+from arena_pool_update import offer_allowed
+
 
 POOL_STATUSES = frozenset({"rotation_candidate", "tier_listed", "observed"})
 EXCLUDED_STATUSES = frozenset({"removed", "excluded"})
@@ -67,7 +69,7 @@ class OfflineCardIndex:
     def _eligible(self, card_id, hero, cost, pool_only):
         card = self.cards[card_id]
         status = card.get("pool_status")
-        if status in EXCLUDED_STATUSES or (pool_only and status not in POOL_STATUSES):
+        if status in EXCLUDED_STATUSES or (pool_only and (status not in POOL_STATUSES or not offer_allowed(card, hero))):
             return False
         classes = self._classes[card_id]
         return (not hero or not classes or "NEUTRAL" in classes or hero in classes) and (

@@ -10,6 +10,8 @@ import subprocess
 import sys
 import unicodedata
 
+from arena_pool_update import offer_allowed
+
 
 class RecognitionError(RuntimeError):
     pass
@@ -54,7 +56,7 @@ def match_columns(columns, cards, class_name):
     index = defaultdict(set)
     ranked_names = []
     for card in cards:
-        if card.get('pool_status') in {'excluded', 'removed', 'outside', 'outside_known_sets'}:
+        if card.get('pool_status') in {'outside', 'outside_known_sets'} or not offer_allowed(card, class_name):
             continue
         classes = card.get('classes', [])
         names = {card.get('name'), card.get('name_en')}

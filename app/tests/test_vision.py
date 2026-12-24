@@ -1,6 +1,8 @@
 import os
 from collections import Counter
+from datetime import date
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import time
 import unittest
 from unittest.mock import patch
@@ -255,7 +257,9 @@ class ArenaVisionTests(unittest.TestCase):
 
         with Image.open(fixture) as source:
             image = source.convert("RGB")
-        reader = Recognizer(load_data()["cards"])
+        # This archived offer contains EX1_162, removed on December 11.
+        with TemporaryDirectory() as cache, patch("arena_data._today", return_value=date(2026, 12, 8)):
+            reader = Recognizer(load_data(cache_dir=cache)["cards"])
         for hint in (None, "DEATHKNIGHT", "HUNTER"):
             with self.subTest(hint=hint):
                 start = time.monotonic()
@@ -498,7 +502,9 @@ class ArenaVisionTests(unittest.TestCase):
 
         with Image.open(fixture) as source:
             image = source.convert("RGB")
-        reader = Recognizer(load_data()["cards"])
+        # TIME_054 in this capture belongs to the pre-37.2.2 pool.
+        with TemporaryDirectory() as cache, patch("arena_data._today", return_value=date(2026, 12, 8)):
+            reader = Recognizer(load_data(cache_dir=cache)["cards"])
         for height in (image.height, 1080, 900, 720):
             ratio = height / image.height
             frame = image if height == image.height else image.resize(

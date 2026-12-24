@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'app'
 NAME = 'ArenaDraftCompanion'
 DIST = ROOT / 'dist'
-ASSETS = ('catalog.sqlite3', 'card-strips.sqlite3', 'opening-stats.json', 'battle-card-labels.json.gz',
+ASSETS = ('catalog.sqlite3', 'card-strips.sqlite3', 'opening-stats.json', 'pool-260747.json', 'battle-card-labels.json.gz',
           'ranked-meta.json', 'counter-rules.json', 'counter-features.json.gz')
 
 

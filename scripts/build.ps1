@@ -4,7 +4,7 @@ param([string]$Python)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $app = Join-Path $root 'app'
-$releaseName = 'ArenaDraftCompanion-3.24.0'
+$releaseName = 'ArenaDraftCompanion-3.25.0'
 if (-not $Python) { $Python = Join-Path $root '.venv\Scripts\python.exe' }
 $Python = (Get-Item -LiteralPath $Python).FullName
 if ([Environment]::OSVersion.Platform -ne 'Win32NT') { throw 'Build the Windows EXE on Windows.' }
@@ -48,7 +48,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Install the requirements matching this Python 
 $arguments += @('--exclude-module', 'arena_apple_capture')
 $icon = Join-Path $root 'assets\arena-app.ico'
 if (Test-Path -LiteralPath $icon -PathType Leaf) { $arguments += @('--icon', $icon) }
-$dataFiles = @($catalog, 'data\opening-stats.json', 'data\card-strips.sqlite3', 'data\battle-card-labels.json.gz', 'data\ranked-meta.json', 'data\counter-rules.json', 'data\counter-features.json.gz')
+$dataFiles = @($catalog, 'data\opening-stats.json', 'data\pool-260747.json', 'data\card-strips.sqlite3', 'data\battle-card-labels.json.gz', 'data\ranked-meta.json', 'data\counter-rules.json', 'data\counter-features.json.gz')
 foreach ($file in $dataFiles) {
     $path = Join-Path $app $file
     if (Test-Path -LiteralPath $path -PathType Leaf) { $arguments += @('--add-data', "$path;data") }

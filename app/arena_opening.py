@@ -2,7 +2,7 @@
 
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
-from math import isfinite
+from math import comb, isfinite
 
 from arena_deck_model import TYPE_LABELS, make_deck_model
 
@@ -69,11 +69,12 @@ def _source_context(repository, opening_stats, mode, today):
     patch = str(metadata.get("patch") or source_meta.get("patch") or "")
     sources = {**metadata.get("sources", {}), **source_meta.get("sources", {})}
     now = today or datetime.now(timezone(timedelta(hours=8))).date()
-    return opening, (patch, sources, mode, now, bool(metadata.get("pool_review_due")))
+    return opening, (patch, sources, mode, now, bool(metadata.get("pool_review_due")),
+                     metadata.get("stats_refresh_failed") or ())
 
 
-def _valid_measurement(row, context, *, default_patch="", allow_missing=False):
-    patch, sources, mode, today, stale_pool = context
+def _valid_measurement(row, context, *, default_patch="", allow_missing=False, opening=False):
+    patch, sources, mode, today, stale_pool, failed = context
     source = row.get("source") or ""
     metadata = sources.get(source, {})
     observation = _calendar_day(row.get("observed_date") or metadata.get("date"))
@@ -82,11 +83,27 @@ def _valid_measurement(row, context, *, default_patch="", allow_missing=False):
         if not allow_missing:
             return None
         rate = None
-    if (stale_pool or row.get("mode") != mode or not source or not observation
-            or not 0 <= (today - observation).days <= MAX_SAMPLE_AGE
-            or (patch and str(row.get("patch") or default_patch) != patch)
-            or row.get("window_contains_previous_patch") or metadata.get("status") in {"stale", "unavailable", "mixed_patch"}):
+    if (row.get("mode") != mode or not source or not observation or observation > today
+            or row.get("window_contains_previous_patch") or metadata.get("status") in {"unavailable", "mixed_patch"}):
         return None
+    source_patch = str(row.get("patch") or default_patch)
+    different = bool(patch and source_patch != patch) or bool(row.get("previous_season"))
+    expired = (today - observation).days > MAX_SAMPLE_AGE or metadata.get("status") == "stale"
+    # Only the explicit, checked opening snapshots may supply an older reference.
+    # Do not relax validation of user imports or of the separate Top 3 card samples.
+    snapshot = opening and row.get("opening_snapshot") is True
+    if (different or stale_pool or expired) and not snapshot:
+        return None
+    reference = ""
+    if snapshot:
+        if different or stale_pool:
+            reference = "旧版" if different else "卡池待核"
+        elif expired:
+            reference = "过期"
+        elif source in failed:
+            reference = "缓存"
+        elif observation < today:
+            reference = "历史"
     samples = row.get("sample_size")
     samples = samples if type(samples) is int and samples > 0 else None
     region = str(row.get("region") or metadata.get("region") or "").upper()
@@ -101,13 +118,16 @@ def _valid_measurement(row, context, *, default_patch="", allow_missing=False):
         "sample_unit": row.get("sample_unit") or metadata.get("sample_unit") or "",
         "source": source, "source_label": row.get("source_label") or metadata.get("label") or source,
         "source_url": row.get("source_url") or metadata.get("url") or "",
-        "scope": scope, "region": region, "observed_date": observation.isoformat(), "patch": patch,
+        "scope": scope, "region": region, "observed_date": observation.isoformat(), "patch": source_patch,
+        "reference": reference,
     }
 
 
 def _win_label(measurement, minimum, metric):
     if not measurement:
         return "missing", f"暂无可用{metric}"
+    if measurement.get("reference"):
+        return "historical", f"{metric} · {measurement['reference']}参考"
     count = measurement.get("sample_size")
     if count is None:
         return "unreported_sample", f"{metric} · 样本量未公开"
@@ -147,6 +167,27 @@ def _hero_rating(rank, top_supported):
     return "A" if rank <= 4 else "B" if rank <= 8 else "C"
 
 
+def _run_metrics(row, mode):
+    """Keep actual run outcomes when available, estimate only absent fields."""
+    win_cap, loss_cap = (12, 3) if mode == "underground" else (5, 2)
+    average, twelve = row.get("average_wins"), row.get("twelve_win_rate")
+    missing_average = not _numeric(average, high=win_cap)
+    missing_twelve = win_cap == 12 and not _numeric(twelve)
+    if missing_average or missing_twelve:
+        p = row["win_rate"]
+        # Reaching k wins requires k-1 wins and fewer than loss_cap losses before
+        # the final win. Sum these survival probabilities for E[capped wins].
+        reach = [sum(comb(k + losses - 1, losses) * p**k * (1 - p)**losses
+                     for losses in range(loss_cap)) for k in range(1, win_cap + 1)]
+        if missing_average:
+            average = sum(reach)
+        if missing_twelve:
+            twelve = reach[-1]
+    return {"average_wins": average, "average_wins_estimated": missing_average,
+            "twelve_win_rate": twelve if win_cap == 12 else None, "twelve_win_rate_estimated": missing_twelve,
+            "win_cap": win_cap, "loss_cap": loss_cap}
+
+
 def _top_cards(card_lookup, stats, class_name, context):
     by_name = {}
     for row in stats:
@@ -177,7 +218,9 @@ def hero_recommendations(classes, repository, *, mode="underground", opening_sta
     measurements = defaultdict(list)
     for row in opening.get("hero_stats", ()):
         class_name = _class_key(row.get("class_name"))
-        if class_name in CLASS_LABELS and (measured := _valid_measurement(row, context, default_patch=opening_patch)):
+        if class_name in CLASS_LABELS and (measured := _valid_measurement(
+                row, context, default_patch=opening_patch, opening=True)):
+            measured.update(_run_metrics(row, mode))
             measurements[class_name].append(measured)
     by_class = {class_name: _primary_measurement(values) for class_name, values in measurements.items()}
     format_ranks = _win_ranks(by_class.values())
@@ -214,7 +257,7 @@ def _group_measurement(offer, anchor_counts, statistics, context, class_name, de
     for row in statistics:
         if _class_key(row.get("class_name")) != class_name:
             continue
-        measured = _valid_measurement(row, context, default_patch=default_patch, allow_missing=True)
+        measured = _valid_measurement(row, context, default_patch=default_patch, allow_missing=True, opening=True)
         if not measured:
             continue
         ids = row.get("card_ids")
@@ -223,7 +266,7 @@ def _group_measurement(offer, anchor_counts, statistics, context, class_name, de
         anchor = str(row.get("anchor_id") or "")
         if len(offer) > 1 and len(names) > 1 and (not anchor or anchor == names[0] == offer[0]) and Counter(offer) == Counter(names):
             exact.append(measured)
-        elif len(offer) == 1 and anchor == offer[0]:
+        elif len(offer) == 1 and anchor == offer[0] and measured["reference"] not in {"旧版", "卡池待核"}:
             anchor_identities.add(frozenset(Counter(names).items()))
             if len(names) > 1 and names[0] == anchor and row.get("unique_anchor") is True and anchor_counts[anchor] == 1:
                 anchor_only.append(measured)
