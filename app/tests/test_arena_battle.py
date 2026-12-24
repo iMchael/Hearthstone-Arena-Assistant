@@ -292,6 +292,18 @@ class BattlePositionTests(unittest.TestCase):
         self.assertFalse(read_power_log(header + casts + next_start + resolved,
                                         self.session).position['pending_aoe'])
 
+    def test_only_unspent_friendly_corpses_are_available_for_damage(self):
+        start, options = position_fixture()
+        earned = lines('TAG_CHANGE Entity=Local Pilot tag=CORPSES value=11')
+        other = lines('TAG_CHANGE Entity=2 tag=CORPSES_SPENT_THIS_GAME value=10')
+        spent = lines('TAG_CHANGE Entity=Local Pilot tag=CORPSES_SPENT_THIS_GAME value=8')
+        suffix = options + "D next line\n"
+        for extra, expected in ((other, 11), (other + spent, 3)):
+            p = read_power_log(start + earned + extra + suffix, self.session).position
+            self.assertEqual(p['own_corpses'], expected)
+        partial = start.replace('tag=STEP value=BEGIN_MULLIGAN', 'tag=STEP value=BEGIN_FIRST')
+        self.assertIsNone(read_power_log(partial + earned + suffix, self.session).position['own_corpses'])
+
     def test_excavate_tags_track_only_the_local_player_and_keep_zero_based_tiers(self):
         start, options = position_fixture()
         suffix = options + "D next line\n"

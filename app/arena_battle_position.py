@@ -12,7 +12,7 @@ from arena_battle_effects import effect_choices, effect_for_option
 _SESSION = re.compile(r"Hearthstone_(\d{4})_(\d{2})_(\d{2})_(\d{2})_(\d{2})_(\d{2})")
 _CLOCK = re.compile(r"^\w\s+(\d{1,2}):(\d{2}):(\d{2})(?:\.(\d+))?\s*$")
 _CARD_STATS = {"ATK", "HEALTH", "DAMAGE", "ARMOR", "COST", "NUM_ATTACKS_THIS_TURN",
-               "TAUNT", "DIVINE_SHIELD", "STEALTH", "FROZEN", "RUSH", "CHARGE", "WINDFURY",
+               "SPELLPOWER", "TAUNT", "DIVINE_SHIELD", "STEALTH", "FROZEN", "RUSH", "CHARGE", "WINDFURY",
                "MEGA_WINDFURY", "POISONOUS", "LIFESTEAL", "IMMUNE", "ELUSIVE", "DORMANT",
                "SILENCED", "EXHAUSTED", "CANT_ATTACK", "CANT_ATTACK_HEROES", "CANT_BE_ATTACKED",
                "TO_BE_DESTROYED", "NUM_TURNS_IN_PLAY", "TITAN", "REBORN", "DURABILITY",
@@ -20,7 +20,8 @@ _CARD_STATS = {"ATK", "HEALTH", "DAMAGE", "ARMOR", "COST", "NUM_ATTACKS_THIS_TUR
                "CRAFTABLE_FIRST_HALF_DBID", "CRAFTABLE_SECOND_HALF_DBID"}
 _PLAYER_STATS = {"RESOURCES", "MAXRESOURCES", "RESOURCES_USED", "TEMP_RESOURCES", "OVERLOAD_OWED",
                  "OVERLOAD_LOCKED", "TIMEOUT", "NUM_CARDS_IN_HAND", "NUM_CARDS_PLAYED_THIS_TURN",
-                 "AMOUNT_HEALED_THIS_GAME", "CURRENT_EXCAVATE_TIER", "MAX_EXCAVATE_TIER"}
+                 "CORPSES", "CORPSES_SPENT_THIS_GAME", "AMOUNT_HEALED_THIS_GAME",
+                 "CURRENT_EXCAVATE_TIER", "MAX_EXCAVATE_TIER"}
 _KEYWORDS = ("TAUNT", "DIVINE_SHIELD", "STEALTH", "FROZEN", "WINDFURY", "POISONOUS", "LIFESTEAL",
              "IMMUNE", "ELUSIVE", "DORMANT", "SILENCED", "CANT_BE_ATTACKED", "REBORN")
 
@@ -149,7 +150,8 @@ class DecisionPosition:
         elif tag in _PLAYER_STATS and player:
             number = _int(value)
             if number is not None:
-                if (tag in {"RESOURCES", "RESOURCES_USED", "TEMP_RESOURCES", "OVERLOAD_LOCKED"}
+                if (tag in {"CORPSES", "CORPSES_SPENT_THIS_GAME", "RESOURCES", "RESOURCES_USED",
+                            "TEMP_RESOURCES", "OVERLOAD_LOCKED"}
                         and tag in self.players[player] and self.players[player][tag] != number):
                     self.clear_options()
                 if tag == "AMOUNT_HEALED_THIS_GAME" and (self.step or "").startswith("MAIN_") and self.current_player == player:
@@ -468,6 +470,8 @@ class DecisionPosition:
     def combatant(self, entity_id, entity, *, ready, hero=False, complete=False):
         fields = self.card_fields(entity_id, entity, ready=ready)
         stats = self.cards.get(entity_id, {})
+        if stats.get("SPELLPOWER"):
+            fields["spell_power"] = stats["SPELLPOWER"]
         if hero:
             fields["armor"] = stats.get("ARMOR", 0)
             fields["attacks_used"] = stats.get("NUM_ATTACKS_THIS_TURN", 0 if complete else None)
@@ -565,12 +569,15 @@ class DecisionPosition:
 
         timer = active_mana_tags.get("TIMEOUT")
         cards_played = mana_tags.get("NUM_CARDS_PLAYED_THIS_TURN")
+        earned = mana_tags.get("CORPSES")
+        spent = mana_tags.get("CORPSES_SPENT_THIS_GAME", 0 if self.opening_observed else None)
+        corpses = max(0, earned - spent) if earned is not None and spent is not None else None
         if cards_played is None and own_turn and match.opening_observed:
             cards_played = sum(event.player == local and event.turn == match.turn for event in match.events)
         return {"turn": match.turn, "own_turn": own_turn, "decision_ready": ready,
                 "turn_started_at": self.turn_started_at, "turn_timeout": timer if timer and timer > 0 else None,
                 "own_hand": hand, "own_hand_count": hand_count(local), "opponent_hand_count": hand_count(opponent),
-                "own_deck_count": own_deck_count,
+                "own_deck_count": own_deck_count, "own_corpses": corpses,
                 "own_excavate_tier": excavate, "own_excavate_max_tier": max_excavate,
                 "own_board": boards[local], "opponent_board": boards[opponent], "own_board_slots": slots[local],
                 "opponent_board_slots": slots[opponent],

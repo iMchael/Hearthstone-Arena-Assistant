@@ -6,7 +6,8 @@ import tkinter as tk
 import unittest
 
 from arena_battle_strategy_ui import (
-    BattleStrategyPanel, _board_attack, _clock_text, _location_damage_text, _weapon_damage_text, strategy_box,
+    BattleStrategyPanel, _board_attack, _clock_text, _lethal_text, _location_damage_text, _weapon_damage_text,
+    strategy_box,
 )
 
 
@@ -50,6 +51,16 @@ class BattleStrategyLayoutTests(unittest.TestCase):
         self.assertEqual("—:—", _clock_text(None, 100))
         self.assertEqual("—:—", _clock_text(100, 99))
         self.assertEqual("01:02", _clock_text(100, 162.99))
+
+    def test_lethal_line_distinguishes_zero_random_bound_and_incomplete_search(self):
+        self.assertEqual(_lethal_text({}), "斩杀线 — · 敌方血甲 —")
+        values = {"lethal_damage": 0, "lethal_max": 0, "lethal_target": 18}
+        self.assertEqual(_lethal_text(values), "斩杀线 0 · 敌方血甲 18")
+        self.assertEqual(_lethal_text(dict(values, lethal_damage=True, lethal_max=9, lethal_target=-1)),
+                         "斩杀线 — · 敌方血甲 —")
+        self.assertEqual(_lethal_text(dict(values, lethal_damage=12, lethal_max=19, lethal_estimated=True,
+                                           lethal_limited=True)),
+                         "预计斩杀线 12 · 敌方血甲 18\n随机上限 19 · 搜索未完成")
 
     def test_location_damage_shows_random_activation_and_remaining_cap(self):
         self.assertEqual("地标伤害 · 本回合随机分摊 3 点 · 余 4 次，最多 12 点",
@@ -230,6 +241,49 @@ class BattleStrategyPanelTests(unittest.TestCase):
                           {**PLAN, "lethal": True, "benefits": {"enemy_hero_damage": 16}})
         self.assertEqual(self.panel._status, "本回合可斩杀")
         self.assertIn("可确认伤害 16 · 对手血甲 15", " ".join(body_text(self.panel.body)))
+
+    def test_fixed_lethal_line_refreshes_even_if_route_text_is_unchanged(self):
+        metrics = {"lethal_damage": 8, "lethal_max": 12, "lethal_target": 11}
+        plan = {**PLAN, "status": "ready", "metrics": metrics}
+        self.panel.update(POSITION, plan)
+        self.assertEqual("斩杀线 8 · 敌方血甲 11\n随机上限 12", self.panel.lethal_text.get())
+        self.assertEqual("我方回合", self.panel._status)
+        self.panel.update(POSITION, {**plan, "metrics": dict(metrics, lethal_damage=4, lethal_max=4,
+                                                               lethal_target=7)})
+        self.assertEqual("斩杀线 4 · 敌方血甲 7", self.panel.lethal_text.get())
+        self.panel.update(POSITION, {**plan, "metrics": dict(metrics, lethal_estimated=True), "lethal": True})
+        self.assertIn("预计", self.panel.lethal_text.get())
+        self.assertEqual("我方回合", self.panel._status)
+
+    def test_fixed_lethal_line_does_not_carry_across_prompts_or_settlement(self):
+        plan = {**PLAN, "status": "ready", "lethal": True,
+                "metrics": {"lethal_damage": 9, "lethal_max": 9, "lethal_target": 8}}
+        for position, suggestion in (({"own_turn": False}, plan), ({"decision_ready": False}, plan),
+                                     ({"choice": {"kind": "effect_target"}}, plan), ({"mulligan": True}, plan),
+                                     ({"finished": True, "outcome": "win"}, plan),
+                                     ({}, dict(plan, status="waiting")), ({}, None)):
+            with self.subTest(position=position):
+                self.panel.update(POSITION, plan)
+                self.assertEqual("本回合可斩杀", self.panel._status)
+                self.panel.update({**POSITION, **position}, suggestion)
+                self.assertNotEqual("本回合可斩杀", self.panel._status)
+                self.assertEqual("斩杀线 — · 敌方血甲 —", self.panel.lethal_text.get())
+
+    def test_lethal_strip_stays_above_scroll_area_in_small_window(self):
+        plan = {**PLAN, "status": "ready",
+                "metrics": {"lethal_damage": 12, "lethal_max": 19, "lethal_target": 18,
+                            "lethal_estimated": True, "lethal_limited": True}}
+        self.panel.update(POSITION, plan)
+        for game_box in ((20, 20, 660, 440), (10, 10, 1650, 1010), (20, 20, 460, 440)):
+            self.panel.show(game_box)
+            self.root.update()
+            strip = self.panel._lethal
+            self.assertTrue(strip.winfo_ismapped())
+            self.assertGreaterEqual(strip.winfo_height(), strip.winfo_reqheight())
+            self.assertGreaterEqual(strip.winfo_width(), strip.winfo_reqwidth())
+            self.assertTrue(self.panel.canvas.winfo_ismapped())
+            self.assertGreater(self.panel.canvas.winfo_height(), 1)
+            self.assertLessEqual(strip.winfo_rooty() + strip.winfo_height(), self.panel.canvas.winfo_rooty())
 
     def test_effect_prompt_and_route_benefits_stay_in_current_plan(self):
         position = {**POSITION, "decision_ready": False,

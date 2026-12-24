@@ -13,6 +13,22 @@ import unicodedata
 from arena_pool_update import offer_allowed
 
 
+# Animated backgrounds can split one printed glyph into separate OCR words.
+# Keep the original reading as well and apply this only to card names.
+TITLE_COMPONENTS = {
+    "彳亍": "行", "礻呈": "程", "才呈": "程", "亻呆": "保", "王白": "珀",
+    "讠甬": "诵", "讠司": "词", "钅同": "铜", "刍隹": "雏", "马奇": "骑",
+    "马区": "驱", "亻寺": "侍", "亻曾": "僧", "犭良": "狼", "日寸": "时",
+    "虫堂": "螳", "女夭": "妖", "扌妾": "接",
+}
+
+
+def merge_title_glyphs(word):
+    for parts, glyph in TITLE_COMPONENTS.items():
+        word = word.replace(parts, glyph)
+    return word
+
+
 class RecognitionError(RuntimeError):
     pass
 
@@ -27,6 +43,7 @@ def _resolve_column(lines, index, ranked_names):
     words = [word for word in words if len(word) >= 2]
     variants = set(words)
     variants.update(left + right for left, right in zip(words, words[1:]))
+    variants |= {merge_title_glyphs(word) for word in variants}
     exact = {card_id for word in variants for card_id in index.get(word, ())}
     if len(exact) == 1:
         return next(iter(exact))

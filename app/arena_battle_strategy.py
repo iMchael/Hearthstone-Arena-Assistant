@@ -248,8 +248,51 @@ def _trigger_text(card, trigger):
     return (found[1].strip() if found else '', alternate[1].strip() if alternate else '')
 
 
+_BURSTS = {'lowest', 'scatter', 'missiles', 'corpse_hits'}
+_REPEATS = {'两': 2, '二': 2, '三': 3, '四': 4, '五': 5}
+
+
+def _burst_effect(card):
+    """Only immediate, non-targeted hits. Keep conditional and delayed text out."""
+    key = (card.get('id') or '').removeprefix('CORE_')
+    if key == 'WW_044t':
+        amount = re.search(r'最低的敌人造成[$#]?(\d+)点伤害', card.get('text') or '')
+        return Effect('lowest', int(amount[1]) if amount else 4, extra=1)
+    if key == 'RLK_505':
+        return Effect('corpse_hits', 2)
+    if key == 'WW_405':
+        return Effect('lowest', 1, extra=6)
+    if key == 'CS3_022':
+        return Effect('armed_hit', 2, 'enemy')
+    if key == 'WW_001t7':
+        return Effect('return_enemy', scope='minion')
+    if key in {'VAC_323', 'VAC_323t', 'VAC_323t2'}:
+        return Effect('damage', 1, 'enemy_characters')
+    if key == 'TIME_712':
+        return Effect('destroy', scope='minion')
+    if key == 'WW_331t':
+        return Effect('damage', 0, 'enemy')
+    text = re.sub(r'\s+', '', _CLEAN.sub('', card.get('text') or '')).strip('。.!')
+    if card.get('type') == 'MINION':
+        battlecry = re.fullmatch(r'(?:(?:吸血|复生|回溯|突袭|圣盾)[。.!])*战吼(?:，亡语)?[：:](.+)', text)
+        if not battlecry:
+            return None
+        text = battlecry[1]
+    elif not key or card.get('type') != 'SPELL':
+        return None
+    if match := re.fullmatch(r'造成[$#]?(\d+)点伤害，随机分配到所有敌(?:人|方角色)身上', text):
+        return Effect('missiles', 1, extra=int(match[1]))
+    match = re.fullmatch(r'(对生命值最低的敌人|随机对一个敌人|对一个随机敌人)造成[$#]?(\d+)点伤害'
+                         r'(?:(?:，触发)?([两二三四五2-5])次)?(?:。过载：（1）)?', text)
+    if match:
+        count = _REPEATS.get(match[3], int(match[3]) if match[3] and match[3].isdigit() else 1)
+        return Effect('lowest' if '最低' in match[1] else 'scatter', int(match[2]), extra=count)
+
+
 def visible_card_effect(card):
     """Identify printed unconditional spells and battlecries that can be simulated."""
+    if burst := _burst_effect(card):
+        return burst
     if card.get('id') in _DEATH_STRIKE_IDS:
         text = re.sub(r'^\s*吸血[。.!]?\s*', '', _CLEAN.sub('', card.get('text') or ''))
         english = re.sub(r'^\s*lifesteal[. ]*', '', _CLEAN.sub('', card.get('text_en') or ''), flags=re.I)
@@ -271,6 +314,10 @@ def visible_card_effect(card):
 
 def _traits(card):
     printed = set(card.get('mechanics') or ()) | set(card.get('tags') or ())
+    if '攻击错误的敌人' in (card.get('text') or '') or 'wrong enemy' in (card.get('text_en') or '').lower():
+        printed.add('MISDIRECT')
+    if '消耗' in (card.get('text') or '') and '残骸' in (card.get('text') or ''):
+        printed.add('SPENDS_CORPSES')
     for prefix in re.split(r'[。！、，：:\s]+', _CLEAN.sub('', card.get('text') or '').strip()):
         if prefix not in _KEYWORDS:
             break
@@ -383,6 +430,7 @@ class Unit:
     attack_permitted: bool = False
     weapon: Weapon | None = None
     temporary_attack: int = 0
+    spell_power: int = 0
 
 
 def _unit(row, catalog, hero_name=None, *, board=(), hand_count=None, mana=None, weapon=None):
@@ -400,11 +448,14 @@ def _unit(row, catalog, hero_name=None, *, board=(), hand_count=None, mana=None,
             tags |= {'printed_cant_attack'}
         if re.search(r'(?:无法|不能)攻击(?:敌方)?英雄', text):
             tags |= {'cant_attack_heroes'}
+        if 'MISDIRECT' in printed:
+            tags |= {'misdirect'}
     profile = threat_profile(card, minion=row, board=board, catalog=catalog, hand_count=hand_count, mana=mana)
     if row.get('cant_attack') is True or row.get('can_attack') is not True:
         attacks = 0
     else:
-        attacks = min(4 if hero_name else 2, _nat(row.get('attacks_remaining')) or 1)
+        attacks = min(4 if hero_name or 'mega_windfury' in tags else 2,
+                      1 if row.get('attacks_remaining') is None else _nat(row['attacks_remaining']) or 0)
     if weapon:
         tags |= weapon.tags
         if weapon.opaque:
@@ -416,7 +467,8 @@ def _unit(row, catalog, hero_name=None, *, board=(), hand_count=None, mana=None,
                 _nat(row.get('attack')), _nat(row.get('health')), _nat(row.get('armor')) or 0, tags,
                 attacks, targets, row.get('rush_only'), profile.value, hero_name is not None, _nat(row.get('max_health')),
                 profile.reason, profile.kind, _nat(card.get('attack')), _nat(card.get('health')),
-                _nat(row.get('attacks_used')), row.get('attack_permitted') is True, weapon)
+                _nat(row.get('attacks_used')), row.get('attack_permitted') is True, weapon,
+                spell_power=_nat(row.get('spell_power')) or 0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -804,6 +856,8 @@ class Line:
     locations: tuple = ()
     unresolved_friendly_death: bool = False
     forecasting: bool = False
+    corpses: int | None = None
+    unmapped_playable_cost: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1068,9 +1122,16 @@ def _played(line, option, own=None, enemy=None, hero=None, *, value, label=None,
                     else 1 if option.effect.role == 'resource' else 2)
     value += .024 * priority / (1 + len(line.actions))
     cap = max(10, line.mana)
+    corpses = line.corpses
+    if corpses and option.effect.role != 'corpse_hits' and 'SPENDS_CORPSES' in option.traits:
+        if option.card_id == 'VAC_427':
+            corpses -= 3 if corpses >= 3 else 0
+        else:
+            corpses = None
     restored = (own_hero is not None and own_hero.health is not None and line.own_hero is not None
                 and line.own_hero.health is not None and own_hero.health > line.own_hero.health)
     return replace(line, mana=min(cap, line.mana - spent), hand=new_hand, hand_count=hand_count + additions,
+                   corpses=corpses,
                    deck_count=remaining_deck,
                    healed_this_turn=line.healed_this_turn or bool(healing) or restored,
                    heal_setup_unfulfilled=line.heal_setup_unfulfilled and option.effect.role != 'healed_buff',
@@ -1085,7 +1146,7 @@ def _played(line, option, own=None, enemy=None, hero=None, *, value, label=None,
                    cleared_taunts=line.cleared_taunts | frozenset(unit.entity for unit in line.enemy if 'taunt' in unit.tags
                                                                 and not any(u.entity == unit.entity and 'taunt' in u.tags
                                                                             for u in new_enemy)),
-                   overload=line.overload + option.weapon_overload
+                   overload=line.overload + option.weapon_overload + int(option.card_id == 'TLC_227')
                    + (option.effect.extra if option.effect.role in {'damage', 'destroy'} else 0))
 
 
@@ -1429,6 +1490,15 @@ def _location_lines(line, own_hero):
                              source=None if isinstance(location.entity, tuple) else location.entity,
                              target=target.entity if target else None, mana=0)
             action['location'] = True
+            if impact.random_pending and role in {'edge', 'volcano'} and _ghoul_enemies(line.enemy):
+                action['random_hits'] = (_EDGE_DAMAGE, 1)
+            elif impact.random_pending and role == 'silvermoon' and location.card_id != 'TIME_810':
+                victims = _ghoul_enemies(line.enemy)
+                low = min(u.health for u in victims)
+                overflow = max((max(0, 5 - u.health - u.armor) for u in victims
+                                if not u.tags.intersection({'immune', 'divine_shield'})
+                                and (location.card_id != 'TIME_810t2' or u.health == low)), default=0)
+                action['random_hits'] = (1, overflow)
             if role == 'edge':
                 action['location_damage'] = round(impact.projected_damage, 1)
             if after.durability is not None:
@@ -1616,9 +1686,12 @@ def _area_play(line, option, own_hero, *, board=None, value=0.0, reason=''):
         area_reason += f'我方英雄会受到 {own_face} 点伤害。'
     if effect.extra:
         area_reason += f'下回合会锁定 {effect.extra} 点法力。'
-    return _played(line, option, ally.survivors, foe.survivors, enemy_after,
-                   own_hero=own_after, value=value + gain - collateral - .82 * effect.extra, healing=healed,
-                   reason=reason + area_reason, priority=8 if removed >= 3 else None)
+    result = _played(line, option, ally.survivors, foe.survivors, enemy_after,
+                     own_hero=own_after, value=value + gain - collateral - .82 * effect.extra, healing=healed,
+                     reason=reason + area_reason, priority=8 if removed >= 3 else None)
+    if option.kind == 'SPELL' and enemy_face:
+        result.actions[-1].update(spell_damage=effect.amount, spell_overkill=max(0, effect.amount - enemy_face))
+    return result
 
 
 def _targeted_spells(line, option, own_hero, synergy, combo_reason, *, body_value=0):
@@ -1898,12 +1971,91 @@ def _direct_hit(line, option, synergy=0):
     return result
 
 
+def _powered(line, option):
+    if option.kind != 'SPELL' or option.effect.role not in {'damage', 'random_damage', *_BURSTS}:
+        return option
+    power = sum(u.spell_power for u in (*line.own, line.own_hero)
+                if u.health and not u.tags.intersection({'silenced', 'dormant'}))
+    if not power:
+        return option
+    effect = option.effect
+    # Missile spells add missiles. Repeated individual blasts gain damage per hit.
+    if effect.role == 'missiles' or option.card_id == 'WW_405':
+        return replace(option, effect=replace(effect, extra=effect.extra + power))
+    return replace(option, effect=replace(effect, amount=effect.amount + power))
+
+
+def _burst_play(line, option, value, reason=''):
+    """Resolve forced hits in order. Pause at the first ambiguous target."""
+    effect = option.effect
+    face, board = line.enemy_hero, line.enemy
+    lowest = effect.role == 'lowest'
+    damage, hits = effect.amount, effect.extra
+    if effect.role == 'corpse_hits':
+        hits = min(5, line.corpses or 0)
+        if hits:
+            line = replace(line, corpses=line.corpses - hits)
+            reason += f'使用 {hits} 份残骸。'
+    if not hits or not face.health or not line.ghoul_conditions_known or option.targets:
+        if option.kind == 'MINION':
+            return _played(line, option, value=value, reason=reason + '触发条件待确认。')
+        return None
+    if effect.lifesteal or 'LIFESTEAL' in option.traits:
+        if _healing_converted(line.own):
+            return None
+    total = 0
+    chance = None
+    for remaining in range(hits, 0, -1):
+        enemies = _ghoul_enemies(board)
+        if lowest and any(u.health is None for u in enemies):
+            return None
+        targets = (face, *enemies)
+        if lowest:
+            low = min(u.health for u in targets)
+            targets = tuple(u for u in targets if u.health == low)
+        if len(targets) > 1:
+            # A tie among minions does not make the hero a valid target.
+            chance = (remaining, damage) if face in targets else (0, damage)
+            reason += ('生命值并列最低，目标随机。' if lowest else '伤害随机分配。') + '结算后重新规划。'
+            break
+        target = targets[0]
+        hit = _hurt(target, damage)
+        if target.hero:
+            if not target.tags.intersection({'divine_shield', 'immune'}):
+                total += damage
+            face = hit
+            if not face.health:
+                break
+        else:
+            board = _remaining(board, _reborn(target, hit))
+            if not hit.health and 'DEATHRATTLE' in target.tags and remaining > 1:
+                chance = (0, damage)
+                reason += '先确认亡语，再重新规划。'
+                break
+    if total:
+        reason += ('敌方英雄生命值最低，' if lowest else '敌方英雄是唯一目标，') + f'打脸 {total} 点。'
+    elif chance is None:
+        reason += '按最低生命值逐次结算，优先命中随从。' if lowest else '结算后核对实际伤害。'
+    value += total + .5 * sum(_removed_value(u) for u in line.enemy if u not in board)
+    if chance is not None:
+        value += .55 * chance[0] * damage
+        line = replace(line, random_pending=True)
+    result = _played(line, option, enemy=board, hero=face, value=value, reason=reason)
+    action = result.actions[-1]
+    if option.kind == 'SPELL' and total:
+        action['spell_damage'] = total
+        action['spell_overkill'] = max(0, total - _effective_health(line.enemy_hero))
+    if chance is not None:
+        action['random_hits'] = chance
+    return result
+
+
 def _spell_finish(line):
     """Check actual hand copies before the value beam can prune cheap burn."""
     hero = line.enemy_hero
-    spells = [o for o in line.hand if o.kind == 'SPELL' and o.usable and o.cost <= line.mana
+    spells = [powered for o in line.hand if o.kind == 'SPELL' and o.usable and o.cost <= line.mana
               and o.play_error in {'', 'NONE'}
-              and _can_hit_hero(o, hero) and not o.effect.draw and o.effect.amount > 0]
+              and _can_hit_hero(o, hero) and not o.effect.draw and (powered := _powered(line, o)).effect.amount > 0]
     if not spells:
         return None, 0
     # At most 2**10 subsets. A shield consumes the smallest hit first.
@@ -1931,6 +2083,11 @@ def _spell_finish(line):
 def _choices(line, option, own_hero):
     if option.cost > line.mana or not option.usable or line.used_power and option.kind == 'POWER':
         return
+    option = _powered(line, option)
+    if option.effect.role == 'damage' and option.effect.amount == 0:
+        return
+    if option.effect.role == 'armed_hit' and own_hero.weapon:
+        option = replace(option, effect=replace(option.effect, role='damage'))
     if option.kind == 'LOCATION':
         if placed := _place_location(line, option):
             yield placed
@@ -1949,6 +2106,8 @@ def _choices(line, option, own_hero):
         if reborn:
             tags |= {'reborn'}
         attacks = (2 if 'windfury' in tags else 1) if option.attack and tags.intersection({'rush', 'charge'}) else 0
+        if 'MISDIRECT' in option.traits:
+            tags |= {'misdirect'}
         healed_buff = role == 'healed_buff' and (line.healed_this_turn or line.heal_pending)
         attack = option.attack + (effect.amount if healed_buff else 0)
         health = option.health + (effect.extra if healed_buff else 0)
@@ -1977,6 +2136,21 @@ def _choices(line, option, own_hero):
             reason += '脆骨海盗可给该亡语随从复生。'
         board = (*line.own, body)
         base = replace(line, own=board)
+        if role == 'return_enemy' and option.targets:
+            for unit in _targeted(option, line.enemy):
+                if not _damageable(unit):
+                    continue
+                # Returning a minion does not trigger Reborn or Deathrattle.
+                remaining = tuple(u for u in line.enemy if u.entity != unit.entity)
+                played = _played(base, option, enemy=remaining, value=value + .8 * _removed_value(unit),
+                                 label=f'打出{option.name} → {unit.name}', target=unit.entity,
+                                 reason='战吼将敌方随从移回手牌。' + ('解除嘲讽后再打脸。' if 'taunt' in unit.tags else ''))
+                yield replace(played, unresolved_enemy_death=line.unresolved_enemy_death)
+            return
+        if role in _BURSTS:
+            if result := _burst_play(base, option, value + synergy, reason):
+                yield result
+            return
         if option.abilities:
             for ability in option.abilities:
                 for impact in _ability_projections(base, own_hero, ability, source=source):
@@ -1985,6 +2159,8 @@ def _choices(line, option, own_hero):
                                       label=f'打出{option.name} → 选择{ability.name}{target}',
                                       reason=reason + impact.reason, target=impact.target.entity if impact.target else None)
                     planned.actions[-1]['effect_card_id'] = ability.card_id
+                    if ability.kind == 'random_damage' and impact.random_pending:
+                        planned.actions[-1]['random_hits'] = (ability.amount, 1)
                     yield planned
             return
         if effect.scope in AREA_SCOPES:
@@ -2047,6 +2223,10 @@ def _choices(line, option, own_hero):
         yield _played(line, option, board, value=value + synergy, reason=reason,
                       resource=effect.amount if role == 'resource' else 0)
         return
+    if role in _BURSTS:
+        if result := _burst_play(line, option, synergy):
+            yield result
+        return
     if role == 'shield_excavate':
         yield from _excavate_shield(line, option, synergy)
         return
@@ -2090,7 +2270,10 @@ def _choices(line, option, own_hero):
             value -= effect.amount
         if impact.random_pending:
             reason += '结算后重新规划。'
-        yield _played(_update_projection(line, impact), option, value=value + synergy, reason=reason + combo_reason)
+        result = _played(_update_projection(line, impact), option, value=value + synergy, reason=reason + combo_reason)
+        if impact.random_pending and _ghoul_enemies(line.enemy):
+            result.actions[-1]['random_hits'] = (effect.amount, 1)
+        yield result
         return
     if role in {'splash', 'silence', 'transform'}:
         yield from _targeted_spells(line, option, own_hero, synergy, combo_reason)
@@ -2267,7 +2450,7 @@ def _choices(line, option, own_hero):
 def _attackable(attacker, target, taunts, cleared_taunts):
     if target.entity is None or not _damageable(target):
         return False
-    if target.hero and (taunts or attacker.rush_only is True):
+    if target.hero and (taunts or attacker.rush_only is True or 'cant_attack_heroes' in attacker.tags):
         return False
     if taunts and target.entity not in taunts:
         return False
@@ -2567,6 +2750,8 @@ def _combat(line, own_hero, *, only_lethal=False, allow_paid_setup=True):
             if defender.health and _effective_health(projected) < _effective_health(actor):
                 paid_targets.add(target.entity)
         action = _action('attack', label, reason, card_id=actor.card_id, source=actor.entity, target=target.entity)
+        if 'misdirect' in actor.tags and _ghoul_enemies(enemy):
+            action['may_miss'] = True
         if target.hero:
             action['face_damage'] = 0 if 'divine_shield' in target.tags else actor.attack
         if (weapon_damage := _weapon_hit(actor, target)) is not None:
@@ -2709,6 +2894,8 @@ def _setup_attack_lines(line, hero):
                     required_clears = required_clears | {victim.entity}
             action = _action('attack', f'{actor.name} → {victim.name}', reason, card_id=actor.card_id,
                              source=actor.entity, target=victim.entity)
+            if 'misdirect' in actor.tags and _ghoul_enemies(line.enemy):
+                action['may_miss'] = True
             if (weapon_damage := _weapon_hit(actor, victim)) is not None:
                 action['weapon_damage'] = weapon_damage
             if recovery and not heal_pending:
@@ -2839,7 +3026,13 @@ def _forecast(line, next_mana, power, catalog, deadline):
 
 def _searched(initial, own_hero, original_mana, next_mana, deadline):
     best, best_value = initial, float('-inf')
-    current = [initial]
+    # The mana cap survives earlier plays, overload and temporary mana.
+    # Preserve the original beam scores so power setups can still lead to lethal.
+    prefer_hand = ((initial.mana_cap or 0) >= 5 and not initial.used_power
+                   and any(c.usable and c.kind == 'POWER' and c.cost <= original_mana for c in initial.hand)
+                   and (initial.unmapped_playable_cost is not None
+                        or any(c.usable and c.kind != 'POWER' and c.cost <= original_mana for c in initial.hand)))
+    current = [(initial, 0.0)]
     timed_out = False
     future_cache = {}
     weapon_cache = {}
@@ -2879,8 +3072,13 @@ def _searched(initial, own_hero, original_mana, next_mana, deadline):
             reservation *= 1.33
             if len(initial.own) >= 2 and not danger and any(unit.attack and unit.attack >= 2 for unit in initial.own):
                 reservation += 3.9
+        # Do not reward saving a playable card for later as well as spending
+        # its mana on a routine power. Only discount this in the final advice.
+        hand_reserve = .2 * reservation if prefer_hand else reservation
         if line.resources:
-            reservation = max(reservation, min(4.5, 2.0 * line.resources))
+            gained = min(4.5, 2.0 * line.resources)
+            reservation = max(reservation, gained)
+            hand_reserve = max(hand_reserve, gained)
         urgency = 6.2 if danger and _threat(line.enemy, line.own, line.own_hero or own_hero) else 0
         urgency += sum(min(2.6, .38 * unit.engine) for unit in line.enemy if _key_enemy(unit))
         weapon_gain = 0.0
@@ -2892,7 +3090,28 @@ def _searched(initial, own_hero, original_mana, next_mana, deadline):
                     weapon_cache[weapon_key] = _weapon_window_value(line, active)
                 weapon_gain = weapon_cache[weapon_key]
             weapon_gain -= initial_weapon
-        return line.score + 1.13 * (original_mana - line.mana) + reservation - urgency + weapon_gain - area_risk
+        raw = line.score + 1.13 * (original_mana - line.mana) + reservation - urgency + weapon_gain - area_risk
+        return raw, raw - (reservation - hand_reserve)
+
+    def decisive_power(before, after):
+        if (_threat(before.enemy, before.own, before.own_hero or own_hero)
+                and not _threat(after.enemy, after.own, after.own_hero or own_hero)):
+            return True
+        # Check the projected outcome. A hit into a shield or reborn minion
+        # is not a clean removal, even if its target has one health.
+        return before.enemy != after.enemy and any(
+            (_key_enemy(unit) or (unit.attack or 0) >= 4 and 'frozen' not in unit.tags)
+            and not any(other.entity == unit.entity for other in after.enemy) for unit in before.enemy)
+
+    def advice_score(line, raw, adjusted, discount):
+        if discount is None:
+            return raw
+        if (prefer_hand and line.used_power and line.unmapped_playable_cost is None
+                and not any(c.usable and c.cost <= original_mana for c in line.hand)):
+            # All cards fit. Keep valuable power setups (heal before a battlecry,
+            # summon a target) but break equivalent ties in favour of cards first.
+            return raw + (.1 if line.actions[-1]['kind'] == 'hero_power' else 0.0)
+        return adjusted - discount
 
     def complete(line):
         # A setup attack that costs health must not win the search if the
@@ -2903,10 +3122,11 @@ def _searched(initial, own_hero, original_mana, next_mana, deadline):
     for _ in range(HAND_LIMIT + 6):
         frontier = {}
         lethal_line = None
-        for line in current:
-            rank = value(line)
-            if complete(line) and rank > best_value:
-                best, best_value = line, rank
+        for line, discount in current:
+            raw, rank = value(line)
+            candidate = advice_score(line, raw, rank, discount)
+            if complete(line) and candidate > best_value:
+                best, best_value = line, candidate
             if perf_counter() >= deadline:
                 timed_out = True
                 break
@@ -2932,21 +3152,37 @@ def _searched(initial, own_hero, original_mana, next_mana, deadline):
                         continue
                 key = (updated.mana, updated.hand, updated.own, updated.enemy, updated.own_hero, updated.enemy_hero,
                        updated.used_power, updated.overload, updated.hand_count, updated.deck_count, updated.random_pending,
+                       updated.corpses,
                        updated.estimated_own_attack, updated.estimated_enemy_reduction, updated.estimated_hero_damage,
                        updated.estimated_healing,
                        updated.setup_attacks, updated.cleared_taunts, updated.pending_death_discount, updated.required_clears,
                        updated.healed_this_turn, updated.heal_pending, updated.heal_setup_unfulfilled,
                        updated.unresolved_enemy_death, updated.locations, updated.unresolved_friendly_death)
-                ranked = value(updated)
-                if complete(updated) and ranked > best_value:
-                    best, best_value = updated, ranked
+                ranked, advice = value(updated)
+                penalty = discount
+                if prefer_hand and updated.used_power and not line.used_power:
+                    # A useful power can break a tie after developing the hand.
+                    # Carry the adjustment forward so leading with it cannot
+                    # bypass the preference. Later combo payoffs still count.
+                    if decisive_power(line, updated):
+                        penalty = None
+                    elif line.unmapped_playable_cost is not None and line.unmapped_playable_cost <= line.mana:
+                        # Wait for the player to resolve a legal but unmodelled
+                        # hand card. Its effects and sequencing are unknown.
+                        penalty = float('inf')
+                    else:
+                        penalty = max(0.0, advice - rank - .02)
+                candidate = advice_score(updated, ranked, advice, penalty)
+                if complete(updated) and candidate > best_value:
+                    best, best_value = updated, candidate
                 if key not in frontier or ranked > frontier[key][0]:
-                    frontier[key] = ranked, updated
+                    frontier[key] = ranked, updated, penalty
         if lethal_line:
             return lethal_line[1], lethal_line[2], timed_out
         if timed_out or not frontier:
             break
-        current = [line for _, line in sorted(frontier.values(), key=lambda item: item[0], reverse=True)[:BEAM_WIDTH]]
+        current = [(line, penalty) for _, line, penalty in
+                   sorted(frontier.values(), key=lambda item: item[0], reverse=True)[:BEAM_WIDTH]]
     return best, _combat(best, own_hero), timed_out
 
 
@@ -2964,7 +3200,7 @@ def _plan_benefits(initial, end, combat, own_hero, metrics):
     if confirmed_damage is not None and end.enemy_hero.health == 0 and end.actions:
         # Health clamps to zero, but the final spell still deals its full hit.
         last = end.actions[-1]
-        confirmed_damage += last.get('spell_overkill', 0)
+        confirmed_damage += last.get('spell_overkill', last.get('attack_overkill', 0))
     health = combat.own_hero.health
     weapon_hits = [action['weapon_damage'] for action in (*end.actions, *combat.actions) if 'weapon_damage' in action]
     used_weapon = own_hero.weapon or combat.own_hero.weapon or weapon_hits or any(
@@ -3153,6 +3389,8 @@ def _strategy_cue(actions, catalog, enemy_hero, own, enemy, lethal):
 
 def recommend_turn(position, cards, *, budget_seconds=.35):
     """Rank verifiable plays and attacks, and plan a follow-up from known hand cards."""
+    from arena_battle_lethal import damage_window
+
     start = perf_counter()
     deadline = start + min(1.5, max(0, float(budget_seconds)))
     catalog = cards if isinstance(cards, Mapping) else {card['id']: card for card in cards}
@@ -3188,10 +3426,16 @@ def recommend_turn(position, cards, *, budget_seconds=.35):
                    for i in range(max(0, slots - len(own)))))
     rows = tuple(position.get('own_hand') or ())[:HAND_LIMIT]
     choices = tuple(_options(rows, position.get('hero_power'), catalog))
+    modeled = {option.index for option in choices if option.kind != 'POWER'}
+    unmodeled = min((cost for index, row in enumerate(rows) if index not in modeled and row.get('legal') is True
+                     and (cost := _number(row, catalog.get(row.get('card_id'), {}), 'cost')) is not None
+                     and mana is not None and cost <= mana), default=None)
     power = next((card for card in choices if card.kind == 'POWER'), None)
     initial = Line(mana or 0, choices, own, enemy, enemy_hero, played=_nat(position.get('cards_played_this_turn')) or 0,
                    hand_count=max(len(rows), hand_count or 0), deck_count=_nat(position.get('own_deck_count')),
                    mana_cap=max_mana, own_hero=own_hero, healed_this_turn=position.get('healed_this_turn') is True,
+                   corpses=_nat(position.get('own_corpses')),
+                   unmapped_playable_cost=unmodeled,
                    opponent_secret_count=_nat(position.get('opponent_secret_count')) or 0,
                    ghoul_conditions_known=(position.get('opponent_board') is not None and
                                            position.get('opponent_secret_count', 0) is not None),
@@ -3203,6 +3447,7 @@ def recommend_turn(position, cards, *, budget_seconds=.35):
     combat = CombatResult((), False, own, enemy, own_hero, enemy_hero)
     timed_out, status, choice_rows = False, 'waiting', None
     spell_max = 0
+    window = None
     modal = position.get('choice') or {}
     if modal.get('kind') in {'effect', 'effect_target'}:
         status = modal['kind']
@@ -3213,14 +3458,20 @@ def recommend_turn(position, cards, *, budget_seconds=.35):
         summary = '正在同步当前回合和可操作选项。'
     else:
         status = 'ready'
+        if (mana is not None and enemy_hero.health and enemy_hero.entity is not None
+                and position.get('opponent_board') is not None and not position.get('finished')):
+            window = damage_window(initial, start + min(.065, (deadline - start) * .23))
         combat = _combat(end, own_hero, only_lethal=True)
-        if not combat.lethal:
+        if not combat.lethal or any(a.get('may_miss') for a in combat.actions):
             if mana is None:
                 combat = _combat(end, own_hero)
             else:
                 finish, spell_max = _spell_finish(initial)
                 if finish:
                     end, combat = finish, _combat(finish, own_hero)
+                elif window and window.finish:
+                    end = window.finish
+                    combat = _combat(end, own_hero, only_lethal=True)
                 else:
                     end, combat, timed_out = _searched(end, own_hero, mana, next_mana, deadline)
         if combat.lethal:
@@ -3233,6 +3484,8 @@ def recommend_turn(position, cards, *, budget_seconds=.35):
             spent = mana - end.mana
             summary = (f'这条路线使用 {spent} 费，剩余 {end.mana} 费。' if spent >= 0 else
                        f'这条路线补充临时法力后剩余 {end.mana} 费。')
+        elif unmodeled is not None:
+            summary = '有可用手牌，先核对牌面和目标，再决定是否用剩余费用发动英雄技能。'
         elif not choices or not any(choice.usable and choice.cost <= mana for choice in choices):
             summary = '当前未发现可确认的出牌动作。'
         else:
@@ -3285,7 +3538,8 @@ def recommend_turn(position, cards, *, budget_seconds=.35):
         if payoff:
             strategy_cue = f'先吸血，回血后再出{payoff}'
     spell_damage = sum(action.get('spell_damage', 0) for action in actions)
-    uncertain = bool(combat.lethal and spell_damage and initial.opponent_secret_count)
+    may_miss = any(action.get('may_miss') for action in actions)
+    uncertain = bool(combat.lethal and (may_miss or initial.opponent_secret_count))
     if status == 'ready' and combat.lethal and spell_damage:
         pure = all('spell_damage' in action for action in actions)
         strategy_cue = ('法术斩杀' if pure else '组合斩杀') + ('待确认' if uncertain else '，直击敌方英雄' if pure else '，按顺序出手')
@@ -3293,6 +3547,25 @@ def recommend_turn(position, cards, *, budget_seconds=.35):
                    if pure else f'其中法术直伤 {spell_damage} 点。按顺序完成斩杀。')
         if uncertain:
             summary = f'预计法术直伤 {spell_damage} 点，对方有奥秘，先试探再判断。'
+    if uncertain and may_miss:
+        strategy_cue = '可能斩杀，攻击目标随机'
+        summary = '有随从可能攻击错误目标。先看实际命中，再重新判断。'
+        actions = actions[:next(i for i, a in enumerate(actions, 1) if a.get('may_miss'))]
+        actions[-1]['reason'] = summary
+    elif uncertain and not spell_damage:
+        strategy_cue = '有奥秘，斩杀待确认'
+        summary = '对方有奥秘，先试探再判断。'
+    if window:
+        target = _effective_health(enemy_hero)
+        window.damage = max(window.damage, spell_max)
+        if combat.lethal and not may_miss:
+            window.damage = max(window.damage, target)
+        metrics.update(lethal_damage=window.damage, lethal_max=max(window.damage, window.maximum),
+                       lethal_target=target, lethal_estimated=bool(initial.opponent_secret_count),
+                       lethal_limited=window.limited)
+        if not combat.lethal and window.damage < target <= window.maximum and window.possible:
+            labels = '，'.join(a['label'].replace(' → 敌方英雄', '打脸') for a in window.possible)
+            summary = f'随机斩杀机会（需命中）· {labels}。结算后重新判断。\n' + summary
     result = {'status': status, 'summary': summary, 'actions': actions, 'next_turn': list(next_turn),
               'next_summary': next_summary, 'metrics': metrics, 'remaining_mana': end.mana if mana is not None else None,
               'next_mana': next_mana, 'lethal': combat.lethal and not uncertain, 'timed_out': timed_out,
@@ -3301,7 +3574,7 @@ def recommend_turn(position, cards, *, budget_seconds=.35):
               'benefits': _plan_benefits(initial, end, combat, own_hero, metrics)}
     if uncertain:
         result['benefits']['estimated'] = True
-        result['next_summary'] = '奥秘结算后重新规划。'
+        result['next_summary'] = '攻击目标确定后重新规划。' if may_miss else '奥秘结算后重新规划。'
     if choice_rows is not None:
         result['choice_rows'] = choice_rows
     if status == 'ready' and not (combat.lethal or timed_out) and mana is not None:

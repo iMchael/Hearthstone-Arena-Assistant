@@ -11,7 +11,7 @@ from PIL import Image, ImageEnhance, ImageOps
 
 from arena_vision import (
     Gem, HEROES, Recognizer, _anchors, _banner_variants, _bigrams, _binary_fill, _body_score, _body_variants,
-    _crop, _hud_labels, _hud_state, _locate, _normalized, _read_groups, _strings, _units,
+    _crop, _frame_variants, _hud_labels, _hud_state, _locate, _normalized, _read_groups, _strings, _units,
 )
 
 
@@ -434,6 +434,7 @@ class OpeningRecognizer:
         for column, gem in enumerate(gems):
             labels[f"card{column}-0"] = _banner_variants(image, gem, quick=True, units=units)
             labels[f"body{column}"] = _body_variants(image, gem, quick=True, units=units)
+        labels["frames"] = _frame_variants(image, gems, units)
         groups = _read_groups(labels, timeout=3, deadline=deadline)
         hero, count, standard_prompt = _hud_state(groups.get("hud", {}))
         if not _group_prompt(groups.get("group", {})) and not (explicit and class_name and count == 0 and standard_prompt):

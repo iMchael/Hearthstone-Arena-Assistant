@@ -19,6 +19,7 @@ import unicodedata
 
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
+from arena_ocr import merge_title_glyphs
 from arena_pool_update import offer_allowed
 
 
@@ -358,6 +359,33 @@ def _body_variants(image, gem, quick=False, units=None):
         full = _crop(image, gem.x + .018 * width, gem.y + .192 * height,
                      gem.x + .224 * width, gem.y + .269 * height)
         images["full-width-contrast"] = ImageOps.autocontrast(ImageOps.grayscale(full))
+    return images
+
+
+def _frame_variants(image, gems, units):
+    """Batch special frames in the first OCR pass, keeping normal atlases intact."""
+    width, height = units
+    images = {}
+    for column, gem in enumerate(gems):
+        # Signature cards with text use a wider straight nameplate. With art
+        # prioritised the name moves down, just above the attack/health row.
+        for band, top, bottom in (("wide", .128, .173), ("lower", .234, .285)):
+            banner = _crop(image, gem.x + .009 * width, gem.y + top * height,
+                           gem.x + .201 * width, gem.y + bottom * height)
+            fill = _binary_fill(banner, 115, 55)
+            ink = fill.histogram()[0] / (fill.width * fill.height)
+            if .015 <= ink < .55:
+                grey = ImageOps.invert(ImageOps.autocontrast(ImageOps.grayscale(banner)))
+                images[f"{column}-{band}-light"] = fill
+                images[f"{column}-{band}-invert"] = grey
+                if band == "lower":
+                    images[f"{column}-{band}-sharp"] = grey.filter(ImageFilter.UnsharpMask())
+        # Capture the end of long rules lines and the opposite polarity of
+        # light lettering on a dark frame without a second OCR invocation.
+        body = _crop(image, gem.x + .018 * width, gem.y + .192 * height,
+                     gem.x + .224 * width, gem.y + .269 * height)
+        images[f"{column}-body-contrast"] = ImageOps.autocontrast(ImageOps.grayscale(body))
+        images[f"{column}-body-light"] = _binary_fill(body, 130, 58)
     return images
 
 
@@ -780,8 +808,7 @@ def _strings(lines, *, card_title=False):
     simplified = {word.replace("彳正", "征").replace("巾凡", "帆").replace("讠舌", "话").replace("犭昔", "猎").replace("武鸟", "鹉")
                   for word in raw}
     if card_title:
-        simplified.update(word.replace("彳亍", "行").replace("礻呈", "程").replace("才呈", "程")
-                          .replace("亻呆", "保").replace("王白", "珀") for word in raw)
+        simplified |= {merge_title_glyphs(word) for word in raw | simplified}
     return raw | simplified
 
 
@@ -892,6 +919,10 @@ class Recognizer:
             for value in {card.get("name"), card.get("name_en"), *card.get("aliases", ())} - {None, ""}:
                 index[_normalized(value)].append(card)
         self.index = dict(index)
+        self.names_by_glyph = defaultdict(list)
+        for name in self.index:
+            for glyph in set(name):
+                self.names_by_glyph[glyph, len(name)].append(name)
         self.restricted = {card["id"]: card for card in cards if card.get("pool_classes")}
         self.body_index = [(card, _normalized(card["name"]), body, _bigrams(body))
                            for card in cards if card.get("pool_status") in OFFER_CASE and card.get("text")
@@ -923,17 +954,27 @@ class Recognizer:
         exact = {name: [card for card in self.index.get(name, ()) if eligible(card)] for name in names if name}
         if any(exact.values()):
             return self._prefer([card for cards in exact.values() for card in cards]), 1
-        fuzzy = defaultdict(list)
+        votes_by_reading = defaultdict(set)
         for index, observed in enumerate(variants):
             for reading in observed:
-                if not (3 if deck else 4) <= len(reading) <= 30:
+                if (3 if deck else 4) <= len(reading) <= 30:
+                    votes_by_reading[reading].add(index)
+        fuzzy = defaultdict(list)
+        for reading, indices in votes_by_reading.items():
+            # A matching block can only use positions whose glyph occurs in
+            # the candidate. This upper bound preserves every possible .70
+            # match even with repeated characters and split OCR words.
+            overlap = defaultdict(int)
+            for glyph in reading:
+                for size in range(len(reading) - 2, len(reading) + 3):
+                    for name in self.names_by_glyph.get((glyph, size), ()):
+                        overlap[name] += 1
+            for name, bound in overlap.items():
+                if 20 * bound < 7 * (len(reading) + len(name)) or not any(eligible(card) for card in self.index[name]):
                     continue
-                for name, cards in self.index.items():
-                    if abs(len(name) - len(reading)) > 2 or not any(eligible(card) for card in cards):
-                        continue
-                    ratio = SequenceMatcher(None, reading, name, autojunk=False).ratio()
-                    if ratio >= .70:
-                        fuzzy[name].append((ratio, index))
+                ratio = SequenceMatcher(None, reading, name, autojunk=False).ratio()
+                if ratio >= .70:
+                    fuzzy[name].extend((ratio, index) for index in indices)
         ranking = sorted(fuzzy.items(), key=lambda row: max(score for score, _ in row[1]), reverse=True)
         if not ranking:
             return None, 0
@@ -1189,18 +1230,48 @@ class Recognizer:
         mana_costs = [_deck_mana(image, left, center, pitch) for center, pitch in positions]
         return self._resolve_deck(groups, len(positions), count, hero, exact_only=exact_only, mana_costs=mana_costs)
 
+    def _lower_title(self, readings, hero, body):
+        # This area can also contain a tribe or rules text on a normal
+        # card. Never fuzzy-match it, stitch lines or count a repeated
+        # quick/detail crop as independent confirmation.
+        if len(readings) < 2:
+            return None
+        if sum(sum(len(_normalized(line)) >= 3 for line in lines) >= 2 for lines in body) >= 2:
+            # Repeated multi-line rules text may name a different card.
+            return None
+        matches = []
+        for lines in readings.values():
+            if len(lines) != 1:
+                continue
+            cards = [card for word in _strings(lines, card_title=True) if len(word) >= 3
+                     for card in self.index.get(word, ()) if card.get("pool_status") in OFFER_CASE
+                     and self._context(card, hero, None)]
+            if cards:
+                matches.append(cards)
+        if len(matches) >= 2:
+            return self._prefer([card for group in matches for card in group])
+        return None
+
     def _resolve_offer(self, groups, column, hero, *, diagnostic=None):
         if diagnostic is not None:
             diagnostic.clear()
         variants = [lines for name, group in groups.items() if name.startswith(f"card{column}-") for lines in group.values()]
+        frames = groups.get("frames", {})
+        variants.extend(lines for key, lines in frames.items() if key.startswith(f"{column}-wide-"))
         card, confidence = self._match(variants, hero)
         if card and confidence == 1:
             return card, confidence
         text = [lines for name, group in groups.items() if name.startswith(f"body{column}") for lines in group.values()]
+        text.extend(lines for key, lines in frames.items() if key.startswith(f"{column}-body-"))
         confirmed = self._match_body(variants, text, hero, diagnostic=diagnostic)
         result = confirmed if confirmed[0] else (card, confidence)
+        lower = {key: lines for key, lines in frames.items() if key.startswith(f"{column}-lower-")}
+        if not result[0] and not confidence:
+            if matched := self._lower_title(lower, hero, text):
+                return matched, .96
         if diagnostic is not None and (not result[0] or result[1] < .84):
-            title_reads, body_reads = sum(map(bool, variants)), sum(map(bool, text))
+            title_reads = sum(map(bool, variants)) + sum(map(bool, lower.values()))
+            body_reads = sum(map(bool, text))
             if result[0]:
                 state = "low_confidence"
             elif confidence > 0:
@@ -1234,6 +1305,7 @@ class Recognizer:
         for column, gem in enumerate(gems):
             groups[f"card{column}-0"] = _banner_variants(image, gem, quick=True, units=units)
             groups[f"body{column}"] = _body_variants(image, gem, quick=True, units=units)
+        groups["frames"] = _frame_variants(image, gems, units)
         groups = _read_groups(groups, timeout=3, deadline=deadline)
         self.ocr_failed = not groups
         if not groups:

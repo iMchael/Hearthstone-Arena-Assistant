@@ -35,7 +35,8 @@ def strategy_box(client, work):
     gap = max(9, round(span * .011))
     width = min(485, max(236, round(span * .275)), max(160, round((right - left) * .36)),
                 work_right - work_left - 2 * gap)
-    height = min(max(220, round(span * .69)), work_bottom - work_top - 2 * gap)
+    # Narrow windows wrap the damage and target comparison onto additional lines.
+    height = min(max(335 if width < 222 else 290, round(span * .69)), work_bottom - work_top - 2 * gap)
     outside = left - width - gap
     x = outside if outside >= work_left + gap else max(left + gap, work_left + gap)
     x = min(x, work_right - width - gap)
@@ -45,6 +46,21 @@ def strategy_box(client, work):
 
 def _metric(value):
     return str(value) if type(value) is int and value >= 0 else "—"
+
+
+def _lethal_text(metrics):
+    damage = metrics.get("lethal_damage")
+    maximum = metrics.get("lethal_max")
+    target = _metric(metrics.get("lethal_target"))
+    known = _metric(damage) != "—"
+    prefix = "预计" if known and metrics.get("lethal_estimated") else ""
+    line = f"{prefix}斩杀线 {_metric(damage)} · 敌方血甲 {target}"
+    notes = []
+    if known and type(maximum) is int and maximum > damage:
+        notes.append(f"随机上限 {maximum}")
+    if metrics.get("lethal_limited"):
+        notes.append("搜索未完成")
+    return "\n".join(filter(None, (line, " · ".join(notes))))
 
 
 def _board_attack(board):
@@ -159,6 +175,7 @@ class BattleStrategyPanel:
         self.turn_text = tk.StringVar(self.window)
         self.clock_text = tk.StringVar(self.window)
         self.mana_text = tk.StringVar(self.window)
+        self.lethal_text = tk.StringVar(self.window)
         self.win_percent = tk.StringVar(self.window, value="—")
         self.win_change = tk.StringVar(self.window, value="等待局面同步")
         self.metrics = {name: tk.StringVar(self.window)
@@ -207,6 +224,7 @@ class BattleStrategyPanel:
         self.guide_button.pack(fill="x", padx=12, pady=(0, 6))
 
         timing = glass_frame(self.window, bg=PANEL, edge=HAIRLINE)
+        self._timing = timing
         timing.pack(fill="x", padx=12, pady=(0, 7))
         turn = tk.Frame(timing, bg=PANEL)
         turn.pack(side="left", padx=(9, 2), pady=4)
@@ -218,6 +236,7 @@ class BattleStrategyPanel:
         self._label(clock, bg=PANEL, size=14, bold=True, textvariable=self.clock_text).pack(anchor="e")
 
         victory = glass_frame(self.window, bg=PANEL, edge=HAIRLINE)
+        self._victory = victory
         victory.pack(fill="x", padx=12, pady=(0, 7))
         victory.columnconfigure(0, weight=1)
         self._label(victory, "我方胜率估计", bg=PANEL, size=10, bold=True).grid(
@@ -228,6 +247,7 @@ class BattleStrategyPanel:
             row=1, column=0, columnspan=2, padx=8, pady=(0, 4), sticky="w")
 
         metrics = tk.Frame(self.window, bg=BASE)
+        self._board_tiles = metrics
         metrics.pack(fill="x", padx=12, pady=(0, 7))
         for column, (side, title, color) in enumerate((("own", "我方", ACCENT), ("opponent", "对手", TEXT))):
             metrics.columnconfigure(column, weight=1, uniform="side")
@@ -241,6 +261,11 @@ class BattleStrategyPanel:
                 self._label(row, bg=PANEL, fg=color, size=11, bold=True,
                             textvariable=self.metrics[f"{side}_{detail}"]).pack(side="right", padx=(3, 0))
 
+        # Keep the damage comparison visible while the player scrolls through actions.
+        self._compact_stats = self._label(self.window, size=-12, fg=MUTED)
+        self._lethal = self._label(self.window, bg=ACCENT_SURFACE, fg=ACCENT, size=-13, bold=True,
+                                   textvariable=self.lethal_text, padx=5, pady=3)
+        self._lethal.pack(fill="x", padx=12, pady=(0, 6))
         well = tk.Frame(self.window, bg=BASE)
         well.pack(fill="both", expand=True, padx=(12, 10), pady=(0, 9))
         self.canvas = tk.Canvas(well, bg=BASE, highlightthickness=0, bd=0, takefocus=False)
@@ -497,7 +522,11 @@ class BattleStrategyPanel:
             self._set(self.metrics[f"{side}_attack"], attack)
             self._set(self.metrics[f"{side}_hand"], _metric(observed.get(f"{side}_hand_count")))
         plan = recommendation or {}
-        verified_lethal = bool(own_turn is True and not finished and not prompt and plan.get("lethal"))
+        ready = (own_turn is True and not finished and not prompt and observed.get("decision_ready") is not False
+                 and plan.get("status") in (None, "ready"))
+        details = (plan.get("metrics") or {}) if ready else {}
+        self._set(self.lethal_text, _lethal_text(details))
+        verified_lethal = bool(ready and plan.get("lethal") and not details.get("lethal_estimated"))
         if finished:
             status = result[0] if result else "已结束"
         else:
@@ -532,20 +561,16 @@ class BattleStrategyPanel:
         else:
             summary = "对手行动中，持续更新局面。" if own_turn is False else "等待炉石同步双方场面与手牌。"
         cue = plan.get("strategy_cue")
-        strategy_cue = (cue if own_turn is True and not finished and not prompt
-                        and observed.get("decision_ready") is not False and plan.get("status") != "waiting"
-                        and isinstance(cue, str) and cue.strip()
-                        else None)
+        strategy_cue = cue if ready and isinstance(cue, str) and cue.strip() else None
         if strategy_cue and strategy_cue == summary:
             summary = None
-        if verified_lethal:
+        if verified_lethal and "lethal_damage" not in details:
             damage = (plan.get("benefits") or {}).get("enemy_hero_damage")
             enemy = observed.get("opponent_hero") or {}
             health, armor = enemy.get("health"), enemy.get("armor")
             if type(damage) in (int, float) and math.isfinite(damage) and type(health) is int and type(armor) is int:
                 summary = "\n".join(filter(None, (summary, f"可确认伤害 {damage:g} · 对手血甲 {health + armor}")))
-        elif (own_turn is True and not finished and not prompt and plan.get("status") == "ready"
-              and observed.get("decision_ready") is not False and plan.get("spell_max")
+        elif (ready and not verified_lethal and plan.get("status") == "ready" and plan.get("spell_max")
               and not observed.get("opponent_secret_count")):
             enemy = observed.get("opponent_hero") or {}
             hp, armor = enemy.get("health"), enemy.get("armor")
@@ -599,6 +624,12 @@ class BattleStrategyPanel:
         if not self._closed:
             started = (self._position or {}).get("turn_started_at")
             self._set(self.clock_text, _clock_text(started, time.time()))
+            if self._compact_stats.winfo_manager():
+                values = {key: var.get() for key, var in self.metrics.items()}
+                self._compact_stats.configure(
+                    text=f"{self.turn_text.get()} {self.mana_text.get().removeprefix('我方')} {self.clock_text.get()}\n"
+                         f"我/敌  场攻 {values['own_attack']}/{values['opponent_attack']}"
+                         f"  手牌 {values['own_hand']}/{values['opponent_hand']}")
 
     def show(self, client_box):
         if self._closed:
@@ -617,6 +648,25 @@ class BattleStrategyPanel:
         self._place(box)
 
     def _place(self, box):
+        # At the minimum height, leave room for a scrollable action list below the fixed stats.
+        width = box[2] - box[0]
+        scaling = float(self.window.tk.call("tk", "scaling"))
+        compact = box[3] - box[1] < max(425, 275 * scaling) or width < 222
+        self._lethal.configure(wraplength=max(80, width - 36), font=(FONT, -11 if width < 222 else -13, "bold"))
+        self._compact_stats.configure(font=(FONT, -10 if width < 222 else -12))
+        if compact != bool(self._compact_stats.winfo_manager()):
+            self.heading.configure(font=(FONT, -15 if compact else 15, "bold"))
+            self.close_button.configure(font=(FONT, -13 if compact else 15))
+            self.guide_button.configure(font=(FONT, -12 if compact else 10, "bold"))
+            if compact:
+                self._timing.pack_forget()
+                self._board_tiles.pack_forget()
+                self._compact_stats.pack(before=self._lethal, fill="x", padx=12, pady=(0, 4))
+                self.refresh_clock()
+            else:
+                self._compact_stats.pack_forget()
+                self._timing.pack(before=self._victory, fill="x", padx=12, pady=(0, 7))
+                self._board_tiles.pack(before=self._lethal, fill="x", padx=12, pady=(0, 7))
         apply_box(self.window, box, hwnd=self.hwnd, move=self._move, visible=self.visible)
         self._placement.actual_box = box
         self.visible = True

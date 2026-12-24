@@ -32,7 +32,7 @@ py -3.12 -m venv .venv
 .\scripts\build.ps1
 ```
 
-`build.ps1` 根据本地工作树定位文件，将新构建写到 `dist/ArenaDraftCompanion-3.25.0.exe`。本地发行件及 SHA-256 校验值保存在 `release/`。使用其他环境时可用 `-Python` 传入 Python 可执行文件路径。生成的二进制哈希会受到 Python、底层库和打包环境影响。
+`build.ps1` 根据本地工作树定位文件，将新构建写到 `dist/ArenaDraftCompanion-3.26.0.exe`。本地发行件及 SHA-256 校验值保存在 `release/`。使用其他环境时可用 `-Python` 传入 Python 可执行文件路径。生成的二进制哈希会受到 Python、底层库和打包环境影响。
 
 有关更新清单、签名与发布验证，请参阅[自动更新说明](UPDATES.md)。
 

@@ -2,29 +2,29 @@
   "data": {
     "schema": 1,
     "repository": "iMchael/Hearthstone-Arena-Assistant",
-    "version": "3.25.0",
+    "version": "3.26.0",
     "revision": 1,
-    "notes": "恢复竞技场职业评级。启动时和运行中每隔 6 小时刷新选牌统计并检查卡池，更新失败时保留上次评级并标注日期。英雄选择页补充平均胜场和 12 胜率，估算值会明确标注。",
+    "notes": "左侧对局策略常驻显示本回合斩杀线和敌方血甲，按出牌、攻击顺序判断多步斩杀。随机伤害上限单独提示。法力上限达到 5 点后，优先出牌，通常用余费发动英雄技能。加快选牌时的牌名匹配，改善异画等特殊卡面的识别。",
     "exe": {
-      "size": 94491208,
-      "sha256": "7aadd68e72bc85e24a25c2151169ee2d5ddf6c8bc056a729067ce69936c4510e"
+      "size": 94512947,
+      "sha256": "6f20ac8ead154eb77a8740b970cc3aafe1ad59f4d6db8deb08b5dc5d35becdb2"
     },
     "windows_x86": {
-      "size": 82596522,
-      "sha256": "595a7a128e0af6ced40a680ac951b9cc9d06268b15b423c5d230f07ae55037ba"
+      "size": 82619642,
+      "sha256": "8d83827b6ab2de7a10fe00142c101f2c4c04a0e88b6a93581695f948d01493eb"
     },
     "macos_arm64": {
-      "size": 83023334,
-      "sha256": "e88c449b1fe0cab542eaf301f73d41ba104e2b9ad132cc87dc6a101ed146a2f0"
+      "size": 82973995,
+      "sha256": "b5ab578b37dad0ccb54b65c860e754cbc212b2ad5cc2f16074464144f319c4d7"
     },
     "macos_x86_64": {
-      "size": 84506746,
-      "sha256": "bbe68edaa215580c24214b73b940b5a2debe9e89a2b8c3c965f144c43ee5afde"
+      "size": 84529930,
+      "sha256": "a3618b39e9650f9b7e22725cdc76424d02cffa2b7d682098b77e42320f8fdb46"
     },
     "art": {
       "size": 313274368,
       "sha256": "1a081eeabdee003b9ae579659492439a992f01d8fb65104760c35ad59fbad9b5"
     }
   },
-  "signature": "Qa8Oc59SxtgP4Eu9bqLDDrQH4XZqPNQ8j7IgIF+pPWcIHMXh27SEeFq/0d0UYj0GVfcSzQtCn0syI8s3pllGDw=="
+  "signature": "MMHPYg0kgJNhuPKvANJU8BLBfZ7QHNNwtpeVf3DPXGwiSN2Bx1V6wI/PlQs1cSNzFRye9NNqr6P076P189ndDA=="
 }

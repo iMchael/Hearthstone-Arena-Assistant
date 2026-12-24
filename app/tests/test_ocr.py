@@ -18,6 +18,11 @@ class OcrTests(unittest.TestCase):
         columns = [['克 苏 恩，帝 国 之 眼'], ['弗蕾亚', '翡翠构筑师'], ['时 空 领 主 戴 欧 斯']]
         self.assertEqual(match_columns(columns, CARDS, 'DRUID'), ['BE_013', 'BE_856', 'TIME_064'])
 
+    def test_rejoins_split_glyphs_in_cropped_title_bands(self):
+        cards = [dict(id=str(i), name=name) for i, name in enumerate(('悼词宣诵者', '青铜雏龙', '苦痛侍僧'))]
+        columns = [['悼讠司宣讠甬者'], ['青钅同刍隹龙'], ['苦痛亻寺亻曾']]
+        self.assertEqual(match_columns(columns, cards, 'DRUID'), ['0', '1', '2'])
+
     def test_accepts_confident_english_name_and_preserves_duplicates(self):
         columns = [["C'Thun, Eye of the Empirc"], ['时空领主戴欧斯'], ['时空领主戴欧斯']]
         self.assertEqual(match_columns(columns, CARDS, 'DRUID'), ['BE_013', 'TIME_064', 'TIME_064'])

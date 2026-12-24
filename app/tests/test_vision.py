@@ -9,7 +9,10 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-from arena_vision import Gem, Recognizer, _deck_rows, _gem_candidates, _hud_state, _locate, _redraft_state, locate_offer
+from arena_vision import (
+    Gem, Recognizer, _deck_rows, _frame_variants, _gem_candidates, _hud_state, _locate, _redraft_state,
+    _strings, locate_offer,
+)
 
 
 class ArenaVisionTests(unittest.TestCase):
@@ -236,6 +239,70 @@ class ArenaVisionTests(unittest.TestCase):
                   "body0": {str(i): lines for i, lines in enumerate(body)}}
         self.assertEqual(ambiguous_reader._resolve_offer(groups, 0, None, diagnostic=diagnostic), (None, 0))
         self.assertEqual(diagnostic["state"], "body_ambiguous")
+
+    def test_signature_frame_bands_stay_relative_to_each_gem_and_scale(self):
+        for height in (720, 1080, 2160):
+            with self.subTest(height=height):
+                image = Image.new("RGB", (height, height), "#291524")
+                draw = ImageDraw.Draw(image)
+                gems = [Gem(height * x, height * .236, 2) for x in (.08, .35, .62)]
+                for gem, offset in zip(gems, (.148, .265)):
+                    for x in (.07, .09, .11, .13):
+                        draw.rectangle((gem.x + height * x, gem.y + height * offset,
+                                        gem.x + height * (x + .009), gem.y + height * (offset + .013)), "white")
+                frames = _frame_variants(image, gems, (height, height))
+                self.assertIn("0-wide-light", frames)
+                self.assertNotIn("0-lower-invert", frames)
+                self.assertIn("1-lower-invert", frames)
+                self.assertIn("1-lower-light", frames)
+                self.assertNotIn("1-wide-light", frames)
+                self.assertNotIn("2-lower-light", frames)
+
+    def test_signature_without_rules_and_split_title_resolve_in_first_pass(self):
+        cards = [dict(self.cards[0], name="青铜雏龙"), dict(self.cards[1], name="拼接骑士"), self.cards[2]]
+        groups = {"hud": {"count0-white": ["4/30"], "hero0-raw": ["猎人"]},
+                  "frames": {"0-lower-light": ["青钅同刍隹龙"], "0-lower-invert": ["青铜雏龙"],
+                             "1-wide-light": ["拼扌妾马奇士"]},
+                  "card2-0": {"raw": ["测试丙"]}}
+        gems = [Gem(x, 256, 2) for x in (400, 688, 974)]
+        with patch("arena_vision._locate", return_value=gems), patch("arena_vision._read_groups", return_value=groups) as ocr:
+            result = Recognizer(cards).recognize(self.image, include_deck=False)
+        ocr.assert_called_once()
+        self.assertIn("frames", ocr.call_args.args[0])
+        self.assertEqual(result["ids"], [card["id"] for card in cards])
+        self.assertNotIn("青铜雏龙", _strings(["青钅同刍隹龙"]))
+
+    def test_signature_lower_area_cannot_override_title_or_infer_a_card_from_flavour_text(self):
+        lower = {"0-lower-light": ["测试乙"], "0-lower-invert": ["测试乙"]}
+        for frames in ({"0-lower-light": ["测试乙"]},
+                       {**lower, "0-lower-invert": ["测试丙"]},
+                       {**lower, "0-lower-invert": ["其他说明", "测试乙"]},
+                       {"0-lower-light": ["测试乙方"], "0-lower-invert": ["测试乙方"]}):
+            with self.subTest(frames=frames):
+                self.assertEqual(self.recognizer._resolve_offer({"frames": frames}, 0, "HUNTER"), (None, 0))
+        self.assertEqual(self.recognizer._resolve_offer({"frames": lower}, 0, "MAGE"), (None, 0))
+        self.assertEqual(self.recognizer._resolve_offer({"frames": lower}, 1, "HUNTER"), (None, 0))
+        groups = {"frames": lower, "card0-0": {"raw": ["测试甲"]}}
+        self.assertEqual(self.recognizer._resolve_offer(groups, 0, "HUNTER"), ("example-a", 1))
+        rules = {"raw": ["获得一张", "测试乙"], "dark": ["获得一张", "测试乙"]}
+        self.assertEqual(self.recognizer._resolve_offer({"frames": lower, "body0": rules}, 0, "HUNTER"), (None, 0))
+        for condition in ({"pool_status": "removed"}, {"pool_classes": ["DRUID"]}):
+            reader = Recognizer([dict(self.cards[1], **condition)])
+            self.assertEqual(reader._resolve_offer({"frames": lower}, 0, "HUNTER"), (None, 0))
+
+    def test_partially_obscured_title_can_use_wide_rules_text(self):
+        card = dict(self.cards[0], name="螳螂妖先驱", text="战吼：如果你装备着武器，获得+1/+1和突袭。")
+        groups = {"card0-0": {"raw": ["妖先马区"]},
+                  "frames": {"0-body-light": ["战吼：如果你装备着", "武器，获得+1/+1和突袭。"]}}
+        self.assertEqual(Recognizer([card])._resolve_offer(groups, 0, "HUNTER")[0], card["id"])
+
+    def test_indexed_fuzzy_match_keeps_repeated_glyphs_and_independent_votes(self):
+        card = dict(self.cards[0], name="阿阿阿先驱")
+        reader = Recognizer([card])
+        self.assertEqual(reader._match([["阿阿阿先冯"]], None), (None, 0))
+        self.assertEqual(reader._match([["阿阿阿先冯"]] * 2, None), ("example-a", .8))
+        other = dict(card, id="ambiguous", name="阿阿阿先手")
+        self.assertEqual(Recognizer([card, other])._match([["阿阿阿先冯"]] * 2, None), (None, 0))
 
     def test_matching_reprints_ignore_only_card_text_layout_markers(self):
         tier = {**self.cards[0], "name_en": "Example", "text_en": "Gain +1 Attack, draw a card."}
